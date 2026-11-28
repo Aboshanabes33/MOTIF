@@ -25,6 +25,6 @@ export const WHOP_ENVIRONMENT: "sandbox" | "production" = env.VITE_WHOP_ENV === 
 
 export const PLANS: PlanDef[] = [
   { id: "free", priceSar: 0, billedYearly: false, trialDays: 0, whopPlanId: "", comingSoon: false },
-  { id: "monthly", priceSar: 50, billedYearly: false, trialDays: 7, whopPlanId: monthlyPlanId, comingSoon: !monthlyPlanId },
-  { id: "yearly", priceSar: 100, billedYearly: true, trialDays: 7, whopPlanId: yearlyPlanId, comingSoon: !yearlyPlanId },
+  { id: "monthly", priceSar: 50.99, billedYearly: false, trialDays: 7, whopPlanId: monthlyPlanId, comingSoon: !monthlyPlanId },
+  { id: "yearly", priceSar: 100.99, billedYearly: true, trialDays: 7, whopPlanId: yearlyPlanId, comingSoon: !yearlyPlanId },
 ];
