@@ -30,6 +30,8 @@ const T = {
     signIn: "Sign in",
     signUp: "Create account",
     closeCheckout: "Close",
+    paymentDone: "Payment received. Your plan activates in a few seconds.",
+    continueBtn: "Continue",
     chooseTitle: "Choose your plan",
     chooseText: "Pick how you want to use MOTIF. You can change this later.",
     soon: "Coming soon",
@@ -54,6 +56,8 @@ const T = {
     signIn: "تسجيل الدخول",
     signUp: "إنشاء حساب",
     closeCheckout: "إغلاق",
+    paymentDone: "تم استلام الدفع. تُفعّل باقتك خلال ثوانٍ.",
+    continueBtn: "متابعة",
     chooseTitle: "اختر باقتك",
     chooseText: "اختر كيف تريد استخدام MOTIF. يمكنك تغييرها لاحقاً.",
     soon: "قريباً",
@@ -89,6 +93,7 @@ function planDetail(t: (typeof T)["en"] | (typeof T)["ar"], plan: (typeof PLANS)
 function CheckoutModal({ lang, plan, onClose, onDone }: { lang: "en" | "ar"; plan: PlanId; onClose: () => void; onDone: () => void }) {
   const t = T[lang];
   const { user } = useAuth();
+  const [paid, setPaid] = useState(false);
   const def = PLANS.find((p) => p.id === plan);
   if (!def?.whopPlanId) return null;
   return (
@@ -96,16 +101,23 @@ function CheckoutModal({ lang, plan, onClose, onDone }: { lang: "en" | "ar"; pla
       <section className="onboarding-card glass" style={{ maxWidth: 560, maxHeight: "92vh", overflow: "auto" }}>
         <h2>{planLabel(t, plan)}</h2>
         {WHOP_ENVIRONMENT === "sandbox" && <small>{t.sandbox}</small>}
-        <WhopCheckoutEmbed
-          planId={def.whopPlanId}
-          environment={WHOP_ENVIRONMENT}
-          theme="system"
-          skipRedirect
-          prefill={user?.email ? { email: user.email } : undefined}
-          onComplete={() => onDone()}
-          fallback={<p>{t.loading}</p>}
-        />
-        <button className="onboarding-skip" onClick={onClose}>{t.closeCheckout}</button>
+        {paid ? (
+          <p role="status">{t.paymentDone}</p>
+        ) : (
+          <WhopCheckoutEmbed
+            planId={def.whopPlanId}
+            environment={WHOP_ENVIRONMENT}
+            theme="system"
+            // Stay inside the app: no redirect after payment. Methods that must leave the page (3-D Secure) come
+            // back to this app's own address, which AuthGate handles by closing the checkout.
+            skipRedirect
+            returnUrl={`${window.location.origin}/?whop=return`}
+            prefill={user?.email ? { email: user.email } : undefined}
+            onComplete={() => setPaid(true)}
+            fallback={<p>{t.loading}</p>}
+          />
+        )}
+        <button className="onboarding-skip" onClick={paid ? onDone : onClose}>{paid ? t.continueBtn : t.closeCheckout}</button>
       </section>
     </div>
   );
@@ -172,6 +184,14 @@ function SignedIn({ lang, children }: { lang: "en" | "ar"; children: ReactNode }
 function Gate({ lang, children }: { lang: "en" | "ar"; children: ReactNode }) {
   const t = T[lang];
   const { isLoading, user, signIn, signUp } = useAuth();
+  // Coming back from a payment step that left the page (e.g. 3-D Secure): drop the marker, the webhook activates the plan.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("whop") === "return") {
+      url.searchParams.delete("whop");
+      window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+  }, []);
   if (isLoading) return <Shell lang={lang}><p>{t.loading}</p></Shell>;
   if (!user) {
     return (
