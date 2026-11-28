@@ -17,8 +17,10 @@ const env = import.meta.env as Record<string, string | undefined>;
 function planIdFrom(value: string | undefined): string {
   return (value || "").match(/plan_[A-Za-z0-9]+/)?.[0] || "";
 }
-const monthlyPlanId = planIdFrom(env.VITE_WHOP_PLAN_MONTHLY || env.VITE_WHOP_CHECKOUT_MONTHLY);
-const yearlyPlanId = planIdFrom(env.VITE_WHOP_PLAN_YEARLY || env.VITE_WHOP_CHECKOUT_YEARLY);
+/** Payments are closed for now: paid plans show "Coming soon" and no checkout opens. Set to true to turn Whop checkout back on. */
+export const PAYMENTS_ENABLED = false;
+const monthlyPlanId = PAYMENTS_ENABLED ? planIdFrom(env.VITE_WHOP_PLAN_MONTHLY || env.VITE_WHOP_CHECKOUT_MONTHLY) : "";
+const yearlyPlanId = PAYMENTS_ENABLED ? planIdFrom(env.VITE_WHOP_PLAN_YEARLY || env.VITE_WHOP_CHECKOUT_YEARLY) : "";
 
 /** "production" only when VITE_WHOP_ENV=production at build time; anything else is the Whop sandbox (no real money). */
 export const WHOP_ENVIRONMENT: "sandbox" | "production" = env.VITE_WHOP_ENV === "production" ? "production" : "sandbox";

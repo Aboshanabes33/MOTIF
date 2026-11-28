@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-react";
 import { ConvexReactClient, ConvexProviderWithAuth, useAction, useMutation, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
-import { Checkout, CheckoutElement, WhopElements } from "@whop/elements-react";
-import { loadWhop } from "@whop/elements";
+import { WhopCheckoutEmbed } from "@whop/checkout/react";
 import { PLANS, WHOP_ENVIRONMENT, type PlanId } from "./plans";
 
 const workosClientId = import.meta.env.VITE_WORKOS_CLIENT_ID as string | undefined;
@@ -47,7 +46,7 @@ const T = {
     perMonth: "SAR / month",
     perYear: "SAR / year",
     choose: "Choose",
-    soonNote: "Paid plans are coming soon (payments via Whop sandbox). Your choice is saved and you stay on Free until they open.",
+    soonNote: "Paid plans are coming soon. Your choice is saved and you stay on Free until they open.",
     signOut: "Sign out",
     loading: "Loading…",
   },
@@ -73,7 +72,7 @@ const T = {
     perMonth: "ريال / شهر",
     perYear: "ريال / سنة",
     choose: "اختيار",
-    soonNote: "الباقات المدفوعة قريباً (الدفع عبر Whop sandbox). يُحفظ اختيارك وتبقى على المجانية حتى تُفتح.",
+    soonNote: "الباقات المدفوعة قريباً. يُحفظ اختيارك وتبقى على المجانية حتى تُفتح.",
     signOut: "تسجيل الخروج",
     loading: "جارٍ التحميل…",
   },
@@ -90,7 +89,6 @@ function planDetail(t: (typeof T)["en"] | (typeof T)["ar"], plan: (typeof PLANS)
   return `${price}${billed} · ${t.trial.replace("{n}", String(plan.trialDays))} · ${t.paidDesc}`;
 }
 
-const whopLoader = loadWhop();
 // Whop checkout shown inside the app (embedded), never in a new window. Payment stays on Whop.
 function CheckoutModal({ lang, plan, onClose, onDone }: { lang: "en" | "ar"; plan: PlanId; onClose: () => void; onDone: () => void }) {
   const t = T[lang];
@@ -106,16 +104,18 @@ function CheckoutModal({ lang, plan, onClose, onDone }: { lang: "en" | "ar"; pla
         {paid ? (
           <p role="status">{t.paymentDone}</p>
         ) : (
-          <WhopElements elements={whopLoader} environment={WHOP_ENVIRONMENT}>
-            <Checkout
-              plan={def.whopPlanId}
-              // Off-site steps such as 3-D Secure come back to this app's own address, which Gate handles by dropping the marker.
-              returnUrl={`${window.location.origin}/?whop=return`}
-              onComplete={() => setPaid(true)}
-            >
-              <CheckoutElement buyerEmail={user?.email || undefined} />
-            </Checkout>
-          </WhopElements>
+          <WhopCheckoutEmbed
+            planId={def.whopPlanId}
+            environment={WHOP_ENVIRONMENT}
+            theme="system"
+            // Stay inside the app: no redirect after payment. Methods that must leave the page (3-D Secure) come
+            // back to this app's own address, which AuthGate handles by closing the checkout.
+            skipRedirect
+            returnUrl={`${window.location.origin}/?whop=return`}
+            prefill={user?.email ? { email: user.email } : undefined}
+            onComplete={() => setPaid(true)}
+            fallback={<p>{t.loading}</p>}
+          />
         )}
         <button className="onboarding-skip" onClick={paid ? onDone : onClose}>{paid ? t.continueBtn : t.closeCheckout}</button>
       </section>
