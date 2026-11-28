@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-react";
 import { ConvexReactClient, ConvexProviderWithAuth, useAction, useMutation, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
-import { PLANS, type PlanId } from "./plans";
+import { WhopCheckoutEmbed } from "@whop/checkout/react";
+import { PLANS, WHOP_ENVIRONMENT, type PlanId } from "./plans";
 
 const workosClientId = import.meta.env.VITE_WORKOS_CLIENT_ID as string | undefined;
 const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
@@ -28,6 +29,7 @@ const T = {
     signInText: "Sign in or create an account to continue.",
     signIn: "Sign in",
     signUp: "Create account",
+    closeCheckout: "Close",
     chooseTitle: "Choose your plan",
     chooseText: "Pick how you want to use MOTIF. You can change this later.",
     soon: "Coming soon",
@@ -40,7 +42,7 @@ const T = {
     sandbox: "Whop sandbox",
     trial: "{n}-day free trial",
     perMonth: "SAR / month",
-    perYear: "SAR / month",
+    perYear: "SAR / year",
     choose: "Choose",
     soonNote: "Paid plans are coming soon (payments via Whop sandbox). Your choice is saved and you stay on Free until they open.",
     signOut: "Sign out",
@@ -51,6 +53,7 @@ const T = {
     signInText: "سجّل الدخول أو أنشئ حساباً للمتابعة.",
     signIn: "تسجيل الدخول",
     signUp: "إنشاء حساب",
+    closeCheckout: "إغلاق",
     chooseTitle: "اختر باقتك",
     chooseText: "اختر كيف تريد استخدام MOTIF. يمكنك تغييرها لاحقاً.",
     soon: "قريباً",
@@ -63,7 +66,7 @@ const T = {
     sandbox: "Whop sandbox",
     trial: "تجربة مجانية {n} أيام",
     perMonth: "ريال / شهر",
-    perYear: "ريال / شهر",
+    perYear: "ريال / سنة",
     choose: "اختيار",
     soonNote: "الباقات المدفوعة قريباً (الدفع عبر Whop sandbox). يُحفظ اختيارك وتبقى على المجانية حتى تُفتح.",
     signOut: "تسجيل الخروج",
@@ -78,16 +81,34 @@ function planLabel(t: (typeof T)["en"] | (typeof T)["ar"], id: PlanId): string {
 function planDetail(t: (typeof T)["en"] | (typeof T)["ar"], plan: (typeof PLANS)[number]): string {
   if (plan.id === "free") return t.freeDesc;
   const price = `${plan.priceSar} ${plan.billedYearly ? t.perYear : t.perMonth}`;
-  const billed = plan.billedYearly ? ` (${t.billedYearly.replace("{total}", String(plan.priceSar * 12))})` : "";
+  const billed = "";
   return `${price}${billed} · ${t.trial.replace("{n}", String(plan.trialDays))} · ${t.paidDesc}`;
 }
 
-// Opens the Whop sandbox checkout for a paid plan when its link is configured. Payment stays on Whop.
-function openCheckout(plan: PlanId) {
+// Whop checkout shown inside the app (embedded), never in a new window. Payment stays on Whop.
+function CheckoutModal({ lang, plan, onClose, onDone }: { lang: "en" | "ar"; plan: PlanId; onClose: () => void; onDone: () => void }) {
+  const t = T[lang];
+  const { user } = useAuth();
   const def = PLANS.find((p) => p.id === plan);
-  if (!def?.checkoutUrl) return;
-  if (window.motifDesktop?.openExternal) window.motifDesktop.openExternal(def.checkoutUrl).catch(() => {});
-  else window.open(def.checkoutUrl, "_blank", "noopener");
+  if (!def?.whopPlanId) return null;
+  return (
+    <div className="onboarding-backdrop" dir={lang === "ar" ? "rtl" : "ltr"} style={{ zIndex: 10000 }}>
+      <section className="onboarding-card glass" style={{ maxWidth: 560, maxHeight: "92vh", overflow: "auto" }}>
+        <h2>{planLabel(t, plan)}</h2>
+        {WHOP_ENVIRONMENT === "sandbox" && <small>{t.sandbox}</small>}
+        <WhopCheckoutEmbed
+          planId={def.whopPlanId}
+          environment={WHOP_ENVIRONMENT}
+          theme="system"
+          skipRedirect
+          prefill={user?.email ? { email: user.email } : undefined}
+          onComplete={() => onDone()}
+          fallback={<p>{t.loading}</p>}
+        />
+        <button className="onboarding-skip" onClick={onClose}>{t.closeCheckout}</button>
+      </section>
+    </div>
+  );
 }
 
 function Shell({ lang, children }: { lang: "en" | "ar"; children: ReactNode }) {
@@ -106,23 +127,26 @@ function SignedIn({ lang, children }: { lang: "en" | "ar"; children: ReactNode }
   const choosePlan = useMutation(choosePlanRef);
   const [busy, setBusy] = useState<PlanId | null>(null);
   const [error, setError] = useState("");
+  const [checkout, setCheckout] = useState<PlanId | null>(null);
   useEffect(() => { store({}).catch(() => {}); }, [store]);
 
   if (me === undefined) return <Shell lang={lang}><p>{t.loading}</p></Shell>;
-  if (me?.plan) return <>{children}</>;
+  const modal = checkout ? <CheckoutModal lang={lang} plan={checkout} onClose={() => setCheckout(null)} onDone={() => setCheckout(null)} /> : null;
+  if (me?.plan) return <>{children}{modal}</>;
 
   const pick = async (plan: PlanId) => {
     setBusy(plan);
     setError("");
     try {
       await choosePlan({ plan });
-      openCheckout(plan);
+      if (PLANS.find((p) => p.id === plan)?.whopPlanId) setCheckout(plan);
     } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
     setBusy(null);
   };
 
   return (
     <Shell lang={lang}>
+      {modal}
       <h2>{t.chooseTitle}</h2>
       <p>{t.chooseText}</p>
       <div className="onboarding-options">
@@ -130,7 +154,7 @@ function SignedIn({ lang, children }: { lang: "en" | "ar"; children: ReactNode }
           <button key={plan.id} disabled={busy !== null} onClick={() => pick(plan.id)}>
             <span>
               {planLabel(t, plan.id)}
-              {plan.comingSoon ? <> · <em>{t.soon}</em></> : plan.id !== "free" && <> · <em>{t.sandbox}</em></>}
+              {plan.comingSoon ? <> · <em>{t.soon}</em></> : plan.id !== "free" && WHOP_ENVIRONMENT === "sandbox" && <> · <em>{t.sandbox}</em></>}
             </span>
             <small>
               {planDetail(t, plan)}
@@ -221,10 +245,11 @@ function AccountPaneInner({ lang, onToast }: { lang: "en" | "ar"; onToast: (m: s
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [checkout, setCheckout] = useState<PlanId | null>(null);
 
   const change = async (plan: PlanId) => {
     setError("");
-    try { await choosePlan({ plan }); openCheckout(plan); } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
+    try { await choosePlan({ plan }); if (PLANS.find((p) => p.id === plan)?.whopPlanId) setCheckout(plan); } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
   };
   const remove = async () => {
     setBusy(true);
@@ -241,6 +266,7 @@ function AccountPaneInner({ lang, onToast }: { lang: "en" | "ar"; onToast: (m: s
 
   return (
     <section>
+      {checkout && <CheckoutModal lang={lang} plan={checkout} onClose={() => setCheckout(null)} onDone={() => setCheckout(null)} />}
       <div className="settings-intro"><h3>{a.title}</h3><p>{a.signedAs} {user?.email || ""}{user?.firstName ? ` (${user.firstName}${user.lastName ? ` ${user.lastName}` : ""})` : ""}</p></div>
       <div className="onboarding-options">
         {PLANS.map((plan) => (
