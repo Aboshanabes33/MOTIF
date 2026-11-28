@@ -7,7 +7,6 @@ import {
   Monitor,
   ShieldCheck,
   Cpu,
-  Terminal,
   ArrowUpRight,
   Sparkles,
 } from "lucide-react";
@@ -161,7 +160,7 @@ export function ReleaseView({
                 {art.size ? ` · ${formatBytes(art.size)}` : ""})
               </div>
               <p className="inspector-body" style={{ margin: 0, flex: 1 }}>
-                {art.note}
+                {lang === "ar" ? art.noteAr || art.note : art.note}
               </p>
               {art.sha256 && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -197,7 +196,7 @@ export function ReleaseView({
                     <Download size={15} />
                     {lang === "ar"
                       ? `تحميل ${art.fileName}${art.size ? ` (${formatBytes(art.size)})` : ""}`
-                      : `Download .exe${art.size ? ` (${formatBytes(art.size)})` : ""}`}
+                      : `Download ${art.fileName.endsWith(".zip") ? "for macOS" : "for Windows"}${art.size ? ` (${formatBytes(art.size)})` : ""}`}
                   </a>
                 ) : (
                   <button
@@ -243,78 +242,34 @@ export function ReleaseView({
               <span className="kv-val">{current.requirements.os}</span>
             </div>
             <div className="kv-row">
-              <span className="kv-key">CPU & RAM</span>
-              <span className="kv-val">
-                {current.requirements.cpu} · {current.requirements.ram}
-              </span>
-            </div>
-            <div className="kv-row">
-              <span className="kv-key">Storage</span>
-              <span className="kv-val">{current.requirements.disk}</span>
-            </div>
-            <div className="kv-row">
               <span className="kv-key">MCP AI Agents</span>
               <span className="kv-val">{current.requirements.mcp}</span>
             </div>
           </div>
-
-          <div style={{ paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-              <span className="kv-key" style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                <Terminal size={12} />
-                {translate(lang, "releases.buildCmdTitle")}
-              </span>
-              <button
-                type="button"
-                className="btn btn--ghost"
-                style={{ height: 26, padding: "0 8px", fontSize: 11.5 }}
-                onClick={() => copyString("buildcmd", "npm install && npm run dist:win")}
-              >
-                {copiedId === "buildcmd" ? <Check size={12} /> : <Copy size={12} />}
-                {translate(lang, copiedId === "buildcmd" ? "mcp.copied" : "mcp.copyConfig")}
-              </button>
-            </div>
-            <pre className="code-block" dir="ltr" style={{ padding: "9px 12px" }}>
-              npm install && npm run dist:win
-            </pre>
-          </div>
+          <p className="inspector-body" style={{ margin: 0 }}>
+            {lang === "ar"
+              ? "نزّل الملف من هذه الصفحة فقط. إذا ظهر تحذير أمني، اتبع الخطوات الموضحة أدناه ولا تتجاوز التحذير إلا إذا كان الملف من رابط MOTIF الرسمي."
+              : "Download only from this page. If your computer shows a security warning, follow the steps below and continue only when the file came from the official MOTIF link."}
+          </p>
         </section>
       </div>
 
-      {/* Post-install MCP Quickstart */}
+      {/* Beginner-friendly MCP setup */}
       <section className="content-card" style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Cpu size={16} color="var(--accent)" />
-            <strong style={{ fontSize: 15 }}>{translate(lang, "releases.mcpQuickstart")}</strong>
-          </div>
-          {mcpStatus && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => copyString("mcpwin", JSON.stringify(mcpStatus.configs.claudeDesktop, null, 2))}
-            >
-              {copiedId === "mcpwin" ? <Check size={14} /> : <Copy size={14} />}
-              {translate(lang, copiedId === "mcpwin" ? "mcp.copied" : "mcp.copyConfig")}
-            </button>
-          )}
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Cpu size={16} color="var(--accent)" />
+          <strong style={{ fontSize: 15 }}>{translate(lang, "releases.mcpQuickstart")}</strong>
         </div>
-        <pre className="code-block" dir="ltr">
-          {mcpStatus
-            ? JSON.stringify(mcpStatus.configs.claudeDesktop, null, 2)
-            : JSON.stringify(
-                {
-                  mcpServers: {
-                    motif: {
-                      command: "node",
-                      args: ["C:\\Program Files\\MOTIF\\resources\\app.asar.unpacked\\mcp\\motif-mcp.mjs"],
-                    },
-                  },
-                },
-                null,
-                2,
-              )}
-        </pre>
+        <ol style={{ margin: 0, paddingInlineStart: 22, display: "grid", gap: 8, color: "var(--ink-secondary)" }}>
+          <li>{lang === "ar" ? "افتح MOTIF ثم ادخل إلى تبويب MCP Agent." : "Open MOTIF and choose the MCP Agent tab."}</li>
+          <li>{lang === "ar" ? "اضغط Add MCP واختر Claude Desktop أو Claude Code أو Cursor أو Codex." : "Click Add MCP and choose Claude Desktop, Claude Code, Cursor, or Codex."}</li>
+          <li>{lang === "ar" ? "أعد تشغيل المساعد إذا طُلب ذلك. لا حاجة لنسخ إعدادات يدوياً." : "Restart your assistant if asked. No need to copy configuration files."}</li>
+        </ol>
+        {mcpStatus && (
+          <span className="pill-badge" style={{ width: "fit-content" }}>
+            {lang === "ar" ? `خادم MOTIF جاهز · ${mcpStatus.tools.length} أدوات متاحة` : `MOTIF server ready · ${mcpStatus.tools.length} tools available`}
+          </span>
+        )}
       </section>
 
       {/* Published GitHub Releases Archive (Live from Aboshanabes33/MOTIF) */}

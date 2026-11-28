@@ -11,13 +11,14 @@
     "url": "https://github.com/Aboshanabes33/MOTIF.git"
   },
   "author": "MOTIF",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "dev": "vite",
     "dev:server": "node server/motif-server.mjs",
     "dev:full": "node scripts/dev-full.mjs",
     "build": "tsc -b && vite build",
     "build:web": "vite build",
+    "build:vercel": "npm run build && cp release-page/index.html dist-web/landing.html",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
     "start:server": "node server/motif-server.mjs",
     "mcp": "node mcp/motif-mcp.mjs",

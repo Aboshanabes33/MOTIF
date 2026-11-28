@@ -215,10 +215,11 @@ export interface ReleaseArtifact {
   labelAr: string;
   fileName: string;
   arch: string;
-  kind: "installer" | "portable";
+  kind: "installer" | "portable" | "archive";
   recommended: boolean;
   url: string;
   note: string;
+  noteAr?: string;
   size?: number;
   sha256?: string;
   ready?: boolean;
