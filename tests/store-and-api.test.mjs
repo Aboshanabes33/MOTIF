@@ -213,17 +213,17 @@ test("MOTIF HTTP API: Brands prefs.json CRUD, validation, Projects, Footage, Voi
 
     // 10. Releases endpoint
     const releases = await fetch(`${base}/api/releases`).then((r) => r.json());
-    assert.equal(releases.current.version, "3.0.0");
+    assert.equal(releases.current.version, "0.1.0");
     assert.deepEqual(
       releases.current.artifacts.map((artifact) => artifact.fileName),
-      ["MOTIF-3.0.0-mac-arm64.zip", "MOTIF-3.0.0-mac-x64.zip", "MOTIF-Portable-3.0.0-x64.exe"],
+      ["MOTIF-0.1.0-mac-arm64.zip", "MOTIF-0.1.0-mac-x64.zip", "MOTIF-Portable-0.1.0-x64.exe"],
     );
     assert.deepEqual(
       releases.current.artifacts.map((artifact) => artifact.url),
       [
-        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-3.0.0-mac-arm64.zip",
-        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-3.0.0-mac-x64.zip",
-        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Portable-3.0.0-x64.exe",
+        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-0.1.0-mac-arm64.zip",
+        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-0.1.0-mac-x64.zip",
+        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Portable-0.1.0-x64.exe",
       ],
     );
 
@@ -246,7 +246,7 @@ test("MOTIF HTTP API: Brands prefs.json CRUD, validation, Projects, Footage, Voi
     const diagnostics = await fetch(`${base}/api/telemetry/diagnostics`).then((r) => r.json());
     assert.ok(Array.isArray(diagnostics));
     const updateCheck = await fetch(`${base}/api/updates/check`).then((r) => r.json());
-    assert.equal(updateCheck.currentVersion, "3.0.0");
+    assert.equal(updateCheck.currentVersion, "0.1.0");
     assert.equal(typeof updateCheck.updateAvailable, "boolean");
   } finally {
     await srv.close();

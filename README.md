@@ -1,4 +1,4 @@
-# MOTIF 3.0
+# MOTIF 0.1.0
 
 **مساحتك الإبداعية في تطبيق واحد — والوكيل الذكي يقدر يشتغل معك.**
 
@@ -6,8 +6,8 @@ MOTIF تطبيق سطح مكتب لتنظيم هويات العلامات الت
 
 **MOTIF is a desktop workspace for brand identities, video projects, footage, and creative notes. Its built-in MCP integration lets compatible AI agents such as Claude, Codex, and Cursor work with your MOTIF workspace. The interface supports Arabic and English.**
 
-> **النسخة الحالية:** 3.0.0 · macOS Apple Silicon وIntel · Windows 10/11 x64
-> **Current release:** 3.0.0 · macOS Apple Silicon and Intel · Windows 10/11 x64
+> **النسخة الحالية:** 0.1.0 · macOS Apple Silicon وIntel · Windows 10/11 x64
+> **Current release:** 0.1.0 · macOS Apple Silicon and Intel · Windows 10/11 x64
 
 ## حمّل MOTIF · Download
 
@@ -15,9 +15,9 @@ MOTIF تطبيق سطح مكتب لتنظيم هويات العلامات الت
 
 | نظام التشغيل | الملف | رابط التنزيل |
 |---|---|---|
-| macOS · Apple Silicon (M1 وما بعده / arm64) | `MOTIF-3.0.0-mac-arm64.zip` | [تحميل نسخة Mac Apple Silicon](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-3.0.0-mac-arm64.zip) |
-| macOS · Intel (x64) | `MOTIF-3.0.0-mac-x64.zip` | [تحميل نسخة Mac Intel](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-3.0.0-mac-x64.zip) |
-| Windows 10/11 · 64-bit (x64) | `MOTIF-Portable-3.0.0-x64.exe` | [تحميل نسخة Windows](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Portable-3.0.0-x64.exe) |
+| macOS · Apple Silicon (M1 وما بعده / arm64) | `MOTIF-0.1.0-mac-arm64.zip` | [تحميل نسخة Mac Apple Silicon](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-0.1.0-mac-arm64.zip) |
+| macOS · Intel (x64) | `MOTIF-0.1.0-mac-x64.zip` | [تحميل نسخة Mac Intel](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-0.1.0-mac-x64.zip) |
+| Windows 10/11 · 64-bit (x64) | `MOTIF-Portable-0.1.0-x64.exe` | [تحميل نسخة Windows](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Portable-0.1.0-x64.exe) |
 
 **لا تعرف نوع جهاز Mac؟** افتح قائمة  ثم «حول هذا الـ Mac». إذا ظهر M1 أو M2 أو M3 أو M4 فاختر Apple Silicon (arm64). إذا ظهر Intel فاختر x64.
 
