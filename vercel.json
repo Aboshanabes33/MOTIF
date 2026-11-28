@@ -1,0 +1,9 @@
+{
+  "buildCommand": "npm run build:vercel",
+  "outputDirectory": "dist-web",
+  "rewrites": [
+    { "source": "/", "destination": "/landing.html" },
+    { "source": "/releases", "destination": "/landing.html" },
+    { "source": "/releases/", "destination": "/landing.html" }
+  ]
+}

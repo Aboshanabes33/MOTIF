@@ -214,7 +214,18 @@ test("MOTIF HTTP API: Brands prefs.json CRUD, validation, Projects, Footage, Voi
     // 10. Releases endpoint
     const releases = await fetch(`${base}/api/releases`).then((r) => r.json());
     assert.equal(releases.current.version, "3.0.0");
-    assert.ok(releases.current.artifacts.length >= 2);
+    assert.deepEqual(
+      releases.current.artifacts.map((artifact) => artifact.fileName),
+      ["MOTIF-3.0.0-mac-arm64.zip", "MOTIF-3.0.0-mac-x64.zip", "MOTIF-Portable-3.0.0-x64.exe"],
+    );
+    assert.deepEqual(
+      releases.current.artifacts.map((artifact) => artifact.url),
+      [
+        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-3.0.0-mac-arm64.zip",
+        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0-mac/MOTIF-3.0.0-mac-x64.zip",
+        "https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Portable-3.0.0-x64.exe",
+      ],
+    );
 
     // Agent-generated edit metadata and HyperFrames composition contract.
     assert.equal(project.aiEdit.engine, "remotion");
