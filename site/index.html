@@ -70,6 +70,33 @@
       <div class="alert"><p class="ar-only"><strong>مهم:</strong> هذي نسخة تجريبية وغير موقّعة رقمياً، فقد يظهر لك تحذير من Windows أو Mac عند أول تشغيل. هذا طبيعي، والشرح خطوة بخطوة في <a href="/docs/">الدليل</a>. حمّل الملف من الروابط أعلاه فقط.</p><p class="en-block"><strong>Good to know:</strong> this is an early release and it is not digitally signed, so Windows or Mac may show a warning the first time you open it. That is expected. The <a href="/docs/">guide</a> walks you through it. Only download from the links above.</p></div>
     </section>
 
+<section id="assistant" class="shell section">
+  <div class="agent-box">
+    <div class="section-head"><div><h2 class="ar-only">خلّ مساعدك الذكي يثبّته لك</h2><h2 class="en-block">Let your AI assistant install it for you</h2><p class="ar-only">إذا تستخدم ChatGPT أو Claude أو Codex على جهازك: انسخ الرسالة وألصقها عنده، وهو يوريك الخطوات.</p><p class="en-block">If you use an AI assistant such as Claude or Codex on your computer, copy this message and paste it to it. It will walk you through the steps.</p></div></div>
+    <pre class="prompt-text" id="installPrompt" dir="ltr">Install MOTIF for me on this computer.
+
+1. Detect my operating system and CPU (Windows x64, macOS Apple Silicon/arm64, or macOS Intel/x64). If it is anything else, stop and tell me MOTIF does not support it yet.
+
+2. Download the correct file from the official MOTIF GitHub releases (Aboshanabes33/MOTIF), only from these pages:
+- Windows: https://github.com/Aboshanabes33/MOTIF/releases/tag/v0.1.0 , file MOTIF-Portable-0.1.0-x64.exe
+- macOS: https://github.com/Aboshanabes33/MOTIF/releases/tag/v0.1.0-mac , file MOTIF-0.1.0-mac-arm64.zip for Apple Silicon (M1 and later) or MOTIF-0.1.0-mac-x64.zip for Intel
+Do not download from any other site. Download into my Downloads folder. If a newer MOTIF release is listed on the Releases page of that repository, tell me before using it.
+
+3. Check the downloaded file&#x27;s SHA-256 against the digest GitHub shows for that file on the release page. If it does not match, delete the file and stop.
+
+4. Install:
+- Windows: the .exe is portable, no installer. Move it to a folder I choose (for example C:\Users\&lt;me&gt;\MOTIF) and run it. If Windows SmartScreen warns, tell me the app is unsigned and that I must choose &quot;More info&quot; then &quot;Run anyway&quot; myself.
+- macOS: unzip, move MOTIF.app into /Applications, then run: xattr -cr /Applications/MOTIF.app . Then open it. If macOS blocks it, tell me to go to System Settings &gt; Privacy &amp; Security and press &quot;Open Anyway&quot; myself. Do not change any other security setting.
+
+5. Do not use sudo or change any system settings besides the steps above. Tell me what you did at each step, and tell me when MOTIF is open and ready.
+
+Note for me: this is a pre-release (0.1.0) and the app is unsigned, so the warnings above are expected.</pre>
+    <button class="button primary" id="copyPrompt" type="button"><span class="ar-only">انسخ الرسالة</span><span class="en-only">Copy message</span></button>
+    <p class="fineprint ar-only">الرسالة بالإنجليزي عشان المساعد يفهمها أفضل. بعض الخطوات (مثل التحذير الأمني) لازم توافق عليها بنفسك.</p>
+    <p class="fineprint en-block">You may still need to approve system warnings yourself. Only download from the official links.</p>
+  </div>
+</section>
+
     <section class="shell section">
       <div class="section-head"><div><h2 class="ar-only">الباقات</h2><h2 class="en-block">Plans</h2><p class="ar-only">ابدأ مجاناً، وجرّب الباقة المدفوعة 7 أيام قبل ما تدفع.</p><p class="en-block">Start free, and try a paid plan for 7 days before you pay.</p></div></div>
       <div class="plans">
