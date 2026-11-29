@@ -63,8 +63,8 @@ export function BrandsView({
             className="brand-tile brand-hub-logo"
             style={{
               background: activeBrand.logo
-                ? "#0c2729"
-                : `linear-gradient(135deg, ${activeBrand.colors[0]}, ${activeBrand.colors[1] || "#0c2729"})`,
+                ? "#121212"
+                : `linear-gradient(135deg, ${activeBrand.colors[0]}, ${activeBrand.colors[1] || "#121212"})`,
             }}
           >
             {activeBrand.logo ? <img src={activeBrand.logo} alt="" /> : activeBrand.name.slice(0, 1)}
@@ -162,8 +162,8 @@ export function BrandsView({
                   className="brand-tile"
                   style={{
                     background: brand.logo
-                      ? "#0c2729"
-                      : `linear-gradient(135deg, ${brand.colors[0]}, ${brand.colors[1] || "#0c2729"})`,
+                      ? "#121212"
+                      : `linear-gradient(135deg, ${brand.colors[0]}, ${brand.colors[1] || "#121212"})`,
                   }}
                 >
                   {brand.logo ? <img src={brand.logo} alt="" /> : brand.name.slice(0, 1)}

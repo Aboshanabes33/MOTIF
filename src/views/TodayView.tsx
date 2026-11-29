@@ -98,7 +98,7 @@ export function TodayView({
                     <div
                       className="project-thumb"
                       style={{
-                        background: `radial-gradient(circle at 80% 15%, ${proj.accentFrom || "#2f7268"}88, transparent 60%), linear-gradient(155deg, ${proj.accentFrom || "#21574f"} 0%, ${proj.accentTo || "#0c2729"} 100%)`,
+                        background: `radial-gradient(circle at 80% 15%, ${proj.accentFrom || "#ffe600"}88, transparent 60%), linear-gradient(155deg, ${proj.accentFrom || "#21574f"} 0%, ${proj.accentTo || "#121212"} 100%)`,
                       }}
                     >
                       <div className="project-thumb-top">

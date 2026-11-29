@@ -41,9 +41,9 @@ def sd_segment(px: float, py: float, ax: float, ay: float, bx: float, by: float)
 def sd_motif_m(px: float, py: float) -> float:
     # Geometric editorial M centered slightly above middle
     # Stroke width ~ 0.072 in [-1, 1] coords
-    stroke = 0.068
-    left_x = -0.44
-    right_x = 0.44
+    stroke = 0.095
+    left_x = -0.40
+    right_x = 0.40
     top_y = -0.34
     bot_y = 0.34
     mid_y = 0.05
@@ -56,90 +56,18 @@ def sd_motif_m(px: float, py: float) -> float:
 
 
 def sample_pixel(u: float, v: float) -> tuple[float, float, float, float]:
-    # u, v in [-1, 1]
-    box_d = sd_rounded_box(u, v, 0.88, 0.88, 0.38)
+    # u, v in [-1, 1]. Flat yellow rounded square with a near-black M.
+    box_d = sd_rounded_box(u, v, 0.88, 0.88, 0.30)
     aa = 0.012
     alpha = 1.0 - smoothstep(-aa, aa, box_d)
     if alpha <= 0.001:
         return (0.0, 0.0, 0.0, 0.0)
-
-    # Background vertical gradient: #2f7268 -> #21574f -> #16403c -> #0c2729
-    ty = clamp((v + 0.88) / 1.76)
-    if ty < 0.34:
-        k = ty / 0.34
-        r = lerp(47, 33, k)
-        g = lerp(114, 87, k)
-        b = lerp(104, 79, k)
-    elif ty < 0.65:
-        k = (ty - 0.34) / 0.31
-        r = lerp(33, 22, k)
-        g = lerp(87, 64, k)
-        b = lerp(79, 60, k)
-    else:
-        k = (ty - 0.65) / 0.35
-        r = lerp(22, 11, k)
-        g = lerp(64, 36, k)
-        b = lerp(60, 38, k)
-
-    # Top-right mint radial glow
-    dist_glow = math.hypot((u - 0.58) * 0.85, (v + 0.72) * 0.95)
-    glow = (1.0 - smoothstep(0.0, 1.15, dist_glow)) * 0.38
-    r = lerp(r, 126, glow)
-    g = lerp(g, 200, glow)
-    b = lerp(b, 186, glow)
-
-    # Subtle layered mountain silhouette anchored near bottom
-    ridge1 = 0.42 + 0.10 * math.sin(u * 2.4 + 0.4) + 0.06 * math.cos(u * 4.1)
-    ridge2 = 0.58 + 0.08 * math.cos(u * 2.9 - 0.5)
-    m1 = smoothstep(ridge1 - 0.02, ridge1 + 0.02, v)
-    r = lerp(r, 14, m1 * 0.65)
-    g = lerp(g, 48, m1 * 0.65)
-    b = lerp(b, 46, m1 * 0.65)
-    m2 = smoothstep(ridge2 - 0.02, ridge2 + 0.02, v)
-    r = lerp(r, 8, m2 * 0.85)
-    g = lerp(g, 33, m2 * 0.85)
-    b = lerp(b, 32, m2 * 0.85)
-
-    # Specular liquid glass top highlight sheen
-    sheen = (1.0 - smoothstep(-0.88, -0.10, v)) * 0.12
-    r = lerp(r, 255, sheen)
-    g = lerp(g, 255, sheen)
-    b = lerp(b, 255, sheen)
-
-    # Crisp glass inner rim
-    rim_band = (1.0 - smoothstep(0.0, 0.032, abs(box_d + 0.022)))
-    rim_top = lerp(0.14, 0.46, clamp((0.88 - v) / 1.76))
-    r = lerp(r, 224, rim_band * rim_top)
-    g = lerp(g, 248, rim_band * rim_top)
-    b = lerp(b, 243, rim_band * rim_top)
-
-    # Subtle drop shadow behind the M monogram
-    dm_shadow = sd_motif_m(u, v - 0.045)
-    shadow = (1.0 - smoothstep(-0.02, 0.08, dm_shadow)) * 0.34
-    r *= (1.0 - shadow)
-    g *= (1.0 - shadow)
-    b *= (1.0 - shadow)
-
-    # Crisp M monogram in pearl-white -> mint gradient
-    dm = sd_motif_m(u, v)
+    r, g, b = 255.0, 230.0, 0.0
+    dm = sd_motif_m(u, v - 0.02)
     m_cov = 1.0 - smoothstep(-0.011, 0.011, dm)
-    if m_cov > 0.0:
-        mt = clamp((v + 0.42) / 0.84)
-        mr = lerp(246, 159, mt)
-        mg = lerp(253, 216, mt)
-        mb = lerp(251, 205, mt)
-        r = lerp(r, mr, m_cov)
-        g = lerp(g, mg, m_cov)
-        b = lerp(b, mb, m_cov)
-
-    # Luminous mint accent dot below the center vertex (playhead spark)
-    dot_d = math.hypot(u, v - 0.33) - 0.068
-    dot_cov = 1.0 - smoothstep(-0.011, 0.011, dot_d)
-    if dot_cov > 0.0:
-        r = lerp(r, 159, dot_cov)
-        g = lerp(g, 216, dot_cov)
-        b = lerp(b, 205, dot_cov)
-
+    r = lerp(r, 14, m_cov)
+    g = lerp(g, 14, m_cov)
+    b = lerp(b, 17, m_cov)
     return (clamp(r / 255.0), clamp(g / 255.0), clamp(b / 255.0), alpha)
 
 
