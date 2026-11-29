@@ -147,8 +147,8 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
                   width: 48,
                   height: 48,
                   background: logo
-                    ? "#0c2729"
-                    : `linear-gradient(135deg, ${colors[0] || "#2f7268"}, ${colors[1] || "#0c2729"})`,
+                    ? "#121212"
+                    : `linear-gradient(135deg, ${colors[0] || "#ffe600"}, ${colors[1] || "#121212"})`,
                 }}
               >
                 {logo ? <img src={logo} alt="" /> : (name.trim().slice(0, 1) || "M").toUpperCase()}

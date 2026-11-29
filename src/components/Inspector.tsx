@@ -104,8 +104,8 @@ export function Inspector({
                 width: 54,
                 height: 54,
                 background: selectedBrand.logo
-                  ? "#0c2729"
-                  : `linear-gradient(135deg, ${selectedBrand.colors[0] || "#2f7268"}, ${selectedBrand.colors[1] || "#0c2729"})`,
+                  ? "#121212"
+                  : `linear-gradient(135deg, ${selectedBrand.colors[0] || "#ffe600"}, ${selectedBrand.colors[1] || "#121212"})`,
               }}
             >
               {selectedBrand.logo ? (

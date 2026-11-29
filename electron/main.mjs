@@ -34,7 +34,7 @@ async function createMainWindow(targetUrl) {
     minHeight: 640,
     frame: false,
     title: "MOTIF",
-    backgroundColor: "#0c2729",
+    backgroundColor: "#121212",
     icon: getIconPath(),
     show: false,
     webPreferences: {

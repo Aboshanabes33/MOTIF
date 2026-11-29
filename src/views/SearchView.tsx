@@ -72,7 +72,7 @@ export function SearchView({
                 <div
                   className="brand-tile"
                   style={{
-                    background: `linear-gradient(135deg, ${b.colors[0] || "#2f7268"}, ${b.colors[1] || "#0c2729"})`,
+                    background: `linear-gradient(135deg, ${b.colors[0] || "#ffe600"}, ${b.colors[1] || "#121212"})`,
                   }}
                 >
                   {b.logo ? <img src={b.logo} alt="" /> : <Palette size={18} />}
