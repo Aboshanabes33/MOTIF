@@ -74,3 +74,28 @@ h1 em{color:#fff;opacity:.55}
 .wave{display:flex;align-items:center;gap:4px;height:34px;margin-top:9px}.wave i{width:4px;border-radius:2px;background:#ffe600;height:40%}.wave i:nth-child(3n){height:90%}.wave i:nth-child(3n+1){height:60%}.wave i:nth-child(5n){height:100%}
 .docs-nav a.on{background:rgba(255,230,0,.12);color:#ffe600}
 @media(max-width:780px){.hero{grid-template-columns:1fr;padding:40px 0}.mock-body{grid-template-columns:90px minmax(0,1fr)}}
+/* mobile polish */
+html,body{overflow-x:hidden}
+img,svg,video{max-width:100%}
+.prompt-text,.filename{overflow-wrap:anywhere}
+@media(max-width:480px){
+.nav{gap:8px;height:58px}
+.brand{font-size:13px;letter-spacing:.1em;gap:8px;min-width:0}
+.brand img{width:26px;height:26px}
+.nav-right{gap:5px;flex-shrink:0}
+.nav-right .button{min-height:34px;padding:6px 10px;font-size:11px;letter-spacing:.04em}
+.hero{padding:30px 0 34px;gap:26px}
+h1{font-size:clamp(32px,10vw,44px)}
+.section{padding:38px 0}
+.mock-body{grid-template-columns:80px minmax(0,1fr);padding:10px;gap:8px}
+.download-card .button,.helper-banner .button{width:100%}
+.prompt-text{font-size:12px;max-height:220px}
+#copyPrompt{width:100%}
+.docs-wrap{padding:18px 0 40px}
+.docs-nav{margin-inline:-2px;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.docs-nav a{padding:8px 11px;border:1px solid var(--line);border-radius:999px;font-size:13px}
+.prose h1{font-size:30px}.prose h2{font-size:21px}
+.prose p,.prose li{font-size:15px}
+.license{flex-direction:column;gap:6px}
+}
+@media(max-width:340px){.brand span{display:none}}
