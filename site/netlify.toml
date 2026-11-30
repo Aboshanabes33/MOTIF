@@ -6,3 +6,11 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Old Netlify address: show the "moved" notice for every path.
+# (netlify.toml is read only by Netlify; Cloudflare Pages ignores it.)
+[[redirects]]
+  from = "/*"
+  to = "/moved.html"
+  status = 200
+  force = true
