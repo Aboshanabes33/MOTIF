@@ -99,3 +99,9 @@ h1{font-size:clamp(32px,10vw,44px)}
 .license{flex-direction:column;gap:6px}
 }
 @media(max-width:340px){.brand span{display:none}}
+
+/* closing call to action */
+.cta-band{margin:8px 0 20px;padding:30px 28px;border:1px solid rgba(255,230,0,.28);border-radius:16px;background:linear-gradient(160deg,rgba(255,230,0,.08),rgba(255,255,255,.02) 55%),#181818;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.cta-band h2{margin:0 0 6px;font-size:clamp(24px,3.4vw,34px);line-height:1.15;font-weight:500;letter-spacing:-.035em}
+.cta-band p{margin:0;color:var(--muted);font-size:14px;max-width:52ch}
+@media(max-width:560px){.cta-band{padding:22px}.cta-band .button{width:100%}}
