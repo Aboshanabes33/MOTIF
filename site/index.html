@@ -62,14 +62,14 @@
 1. Check whether this computer is Windows x64, macOS Apple Silicon (arm64) or macOS Intel (x64). If it is anything else, stop and tell me MOTIF does not support it yet.
 
 2. Download only from the official MOTIF GitHub releases (Aboshanabes33/MOTIF):
-- Windows: https://github.com/Aboshanabes33/MOTIF/releases/tag/v0.1.0 , file MOTIF-Portable-0.1.0-x64.exe
+- Windows: https://github.com/Aboshanabes33/MOTIF/releases/tag/v0.1.0 , file MOTIF-Setup-0.1.0-x64.exe (the installer)
 - macOS: https://github.com/Aboshanabes33/MOTIF/releases/tag/v0.1.0-mac , file MOTIF-0.1.0-mac-arm64.zip for Apple Silicon (M1 and later) or MOTIF-0.1.0-mac-x64.zip for Intel
 Download into my Downloads folder. If the Releases page lists a newer MOTIF version, tell me before using it.
 
 3. Check the file&#x27;s SHA-256 against the digest GitHub shows for that file on the release page. If it does not match, delete the file and stop.
 
 4. Install:
-- Windows: the .exe is portable, so move it to a folder I choose (for example C:\Users\&lt;me&gt;\MOTIF) and run it. If SmartScreen warns, tell me the app is unsigned and that I have to choose &quot;More info&quot; then &quot;Run anyway&quot; myself.
+- Windows: run the installer MOTIF-Setup-0.1.0-x64.exe and follow it (it installs for my user only and adds Start menu and desktop shortcuts). If SmartScreen warns, tell me the app is unsigned and that I have to choose &quot;More info&quot; then &quot;Run anyway&quot; myself.
 - macOS: unzip, move MOTIF.app into /Applications, then open it. If macOS blocks it, tell me to go to System Settings &gt; Privacy &amp; Security and press &quot;Open Anyway&quot; myself. Do not change any other security setting.
 
 5. Do not use sudo or change system settings beyond these steps. Explain each step before you run it, and tell me when MOTIF is open.
@@ -106,9 +106,10 @@ Note: this is a pre-release (0.1.0) and the app is unsigned, so the warnings abo
           <span class="chip ar-only">Windows 10 و11</span><span class="chip en-block">Windows 10 and 11</span>
           <span class="platform">WINDOWS · 64-BIT</span>
           <h3 class="ar-only">ويندوز</h3><h3 class="en-block">Windows</h3>
-          <div class="filename">MOTIF-Portable-0.1.0-x64.exe</div>
-          <p class="ar-only">ملف واحد تشغّله مباشرة بدون تثبيت. الحجم كبير، فخلّ التحميل يخلص.</p><p class="en-block">One file you run directly, with no installer. It is a large download, so let it finish.</p>
-          <a class="button" href="https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Portable-0.1.0-x64.exe"><span class="ar-only">حمّل نسخة Windows</span><span class="en-only">Download for Windows</span></a>
+          <div class="filename">MOTIF-Setup-0.1.0-x64.exe</div>
+          <p class="ar-only">مثبّت عادي: يضيف MOTIF لقائمة ابدأ ولسطح المكتب، ويمكنك حذفه من إعدادات Windows.</p><p class="en-block">A normal installer: adds MOTIF to the Start menu and desktop, and you can remove it from Windows Settings.</p>
+          <a class="button" href="https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Setup-0.1.0-x64.exe"><span class="ar-only">حمّل المثبّت لـ Windows</span><span class="en-only">Download installer for Windows</span></a>
+          <p class="fineprint ar-only">تبي بدون تثبيت؟ <a href="https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Portable-0.1.0-x64.exe">حمّل النسخة المحمولة</a> (حجمها كبير).</p><p class="fineprint en-block">Prefer no install? <a href="https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.0/MOTIF-Portable-0.1.0-x64.exe">Download the portable version</a> (large file).</p>
         </article>
       </div>
       <div class="helper-banner"><p class="ar-only">ما تعرف نوع معالج Mac؟ اضغط شعار Apple فوق يسار الشاشة، ثم «حول هذا Mac». إذا شفت M1 أو M2 أو M3 أو M4 اختر Apple Silicon، وإذا شفت Intel اختر Intel.</p><p class="en-block">Not sure which Mac you have? Click the Apple logo at the top left, then About This Mac. If you see M1, M2, M3 or M4, choose Apple Silicon. If you see Intel, choose Intel.</p><a class="button small" href="/docs/"><span class="ar-only">خطوات التثبيت</span><span class="en-only">Install steps</span></a></div>
