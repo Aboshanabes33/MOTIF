@@ -1,4 +1,8 @@
 import { httpActionGeneric, httpRouter, makeFunctionReference } from "convex/server";
+import { alertForWhopEvent } from "./notifyFormat";
+
+const claimRef = makeFunctionReference<"mutation", { key: string }, boolean>("notify:claim");
+const notifyRef = makeFunctionReference<"action", { title: string; content: string }, unknown>("notify:send");
 
 const applyWhopRef = makeFunctionReference<
   "mutation",
@@ -52,6 +56,18 @@ http.route({
 
     const event = JSON.parse(body);
     const data = event?.data ?? {};
+    // Owner alert (Whop push). Runs before the plan matching below so every payment,
+    // refund, dispute and membership event is reported, and never blocks the plan update.
+    try {
+      const alert = alertForWhopEvent(String(event?.type || ""), data);
+      const dedupe = request.headers.get("webhook-id") || "";
+      if (alert && dedupe && (await ctx.runMutation(claimRef, { key: dedupe }))) {
+        await ctx.runAction(notifyRef, alert);
+      }
+    } catch (err) {
+      console.error("owner alert failed", err);
+    }
+
     const email: string | undefined = data.user?.email ?? data.member?.user?.email ?? data.email;
     const whopPlan: string | undefined = data.plan?.id ?? data.plan_id;
     const plan = whopPlan && whopPlan === process.env.WHOP_PLAN_ID_YEARLY ? "yearly" : whopPlan && whopPlan === process.env.WHOP_PLAN_ID_MONTHLY ? "monthly" : null;
