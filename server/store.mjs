@@ -1,3 +1,4 @@
+import { createEntitlement } from "./entitlement.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -551,6 +552,7 @@ function makeStarterData() {
 
 export function createMotifStore(opts = {}) {
   const paths = resolveDataPaths(opts);
+  const entitlement = createEntitlement(paths.dataDir);
   // Fresh start is the default: a new user begins with zero brands.
   // The demo workspace (Qafila + projects + footage + notes) is only seeded when
   // explicitly requested — `MOTIF_DEMO=1` (full demo workspace) or the Example button (one brand).
@@ -756,7 +758,7 @@ export function createMotifStore(opts = {}) {
     );
   }
 
-  function createBrand(payload, { source = "user" } = {}) {
+  function createBrandRaw(payload, { source = "user" } = {}) {
     const prefs = readPrefs();
     // Brand ids are allocated by the store. A client cannot create an id that
     // collides with an existing brand (or an id it will reuse later).
@@ -773,6 +775,22 @@ export function createMotifStore(opts = {}) {
       meta: { brandId: brand.id },
     });
     return brand;
+  }
+
+  // Free-plan allowance (server/entitlement.mjs): checked before, counted after. Every creation path
+  // (app UI, REST, MCP tools) goes through these two wrappers.
+  function createBrand(payload, opts) {
+    entitlement.assertCanCreate("brand");
+    const brand = createBrandRaw(payload, opts);
+    entitlement.recordCreated("brand");
+    return brand;
+  }
+
+  function createProject(payload, opts) {
+    entitlement.assertCanCreate("project");
+    const project = createProjectRaw(payload, opts);
+    entitlement.recordCreated("project");
+    return project;
   }
 
   function updateBrand(id, patch, { source = "user" } = {}) {
@@ -880,7 +898,7 @@ export function createMotifStore(opts = {}) {
     );
   }
 
-  function createProject(payload, { source = "user" } = {}) {
+  function createProjectRaw(payload, { source = "user" } = {}) {
     const input = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
     const name = String(input.name ?? "").trim().slice(0, 120);
     if (!name) {
@@ -1250,6 +1268,7 @@ export function createMotifStore(opts = {}) {
     listBrands,
     getBrand,
     createBrand,
+    entitlement,
     createExampleBrand,
     updateBrand,
     deleteBrand,

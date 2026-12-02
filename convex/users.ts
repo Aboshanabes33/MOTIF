@@ -14,7 +14,10 @@ export const me = queryGeneric({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
     const user = await findUser(ctx, identity.tokenIdentifier);
-    return user ? { plan: user.plan ?? null, planStatus: user.planStatus ?? null } : { plan: null, planStatus: null };
+    if (!user) return { plan: null, planStatus: null, paid: false, brandsCreated: 0, videosCreated: 0 };
+    // Paid access only while a Whop payment keeps the plan active (set by the webhook), never from the plan choice alone.
+    const paid = (user.plan === "monthly" || user.plan === "yearly") && user.planStatus === "active";
+    return { plan: user.plan ?? null, planStatus: user.planStatus ?? null, paid, brandsCreated: user.brandsCreated ?? 0, videosCreated: user.videosCreated ?? 0 };
   },
 });
 
@@ -34,6 +37,24 @@ export const store = mutationGeneric({
     });
     await ctx.scheduler.runAfter(0, notifyRef, alertForSignup(identity.email, identity.name));
     return id;
+  },
+});
+
+// The app reports how many brands/videos this account has created. Counters only go up, so deleting
+// locally never restores the free allowance, and they follow the account across devices and reinstalls.
+export const syncUsage = mutationGeneric({
+  args: { brands: v.number(), videos: v.number() },
+  handler: async (ctx, { brands, videos }) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Not signed in");
+    const user = await findUser(ctx, identity.tokenIdentifier);
+    if (!user) return null;
+    const nextBrands = Math.max(user.brandsCreated ?? 0, Math.max(0, Math.floor(brands)));
+    const nextVideos = Math.max(user.videosCreated ?? 0, Math.max(0, Math.floor(videos)));
+    if (nextBrands !== (user.brandsCreated ?? 0) || nextVideos !== (user.videosCreated ?? 0)) {
+      await ctx.db.patch(user._id, { brandsCreated: nextBrands, videosCreated: nextVideos });
+    }
+    return { brands: nextBrands, videos: nextVideos };
   },
 });
 

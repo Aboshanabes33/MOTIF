@@ -461,6 +461,15 @@ export async function startMotifServer(opts = {}) {
         return sendJson(res, 200, updated);
       }
 
+      // --- Plan allowance (free: 1 brand + 1 video in total). The signed-in app pushes the plan and counters. ---
+      if (pathname === "/api/entitlement") {
+        if (method === "GET") return sendJson(res, 200, store.entitlement.snapshot());
+        if (method === "POST") {
+          const body = await readJsonBody(req);
+          return sendJson(res, 200, store.entitlement.sync(body));
+        }
+      }
+
       // --- Brands REST (backed by prefs.json) ---
       if (method === "GET" && pathname === "/api/brands") {
         return sendJson(res, 200, { brands: store.listBrands() });

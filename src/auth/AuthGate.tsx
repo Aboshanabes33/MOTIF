@@ -10,10 +10,42 @@ const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
 // Auth is off (the app opens as before) unless both values are set at build time.
 export const isAuthConfigured = Boolean(workosClientId && convexUrl);
 
-const meRef = makeFunctionReference<"query", Record<string, never>, { plan: PlanId | null; planStatus: string | null } | null>("users:me");
+type Me = { plan: PlanId | null; planStatus: string | null; paid: boolean; brandsCreated: number; videosCreated: number };
+const meRef = makeFunctionReference<"query", Record<string, never>, Me | null>("users:me");
+const syncUsageRef = makeFunctionReference<"mutation", { brands: number; videos: number }, unknown>("users:syncUsage");
 const storeRef = makeFunctionReference<"mutation", Record<string, never>, unknown>("users:store");
 const deleteAccountRef = makeFunctionReference<"action", Record<string, never>, { workosDeleted: boolean }>("users:deleteAccount");
 const choosePlanRef = makeFunctionReference<"mutation", { plan: PlanId }, null>("users:choosePlan");
+
+// Keeps the local app server and Convex in step: pushes the plan and counters down to the local server
+// (which enforces the free allowance for the UI, REST and MCP), and pushes local counters up to Convex.
+function UsageSync({ me }: { me: Me }) {
+  const syncUsage = useMutation(syncUsageRef);
+  const brands = me.brandsCreated;
+  const videos = me.videosCreated;
+  const paid = me.paid;
+  useEffect(() => {
+    let stopped = false;
+    const run = async () => {
+      try {
+        const res = await fetch("/api/entitlement", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ plan: paid ? "paid" : "free", brandsCreated: brands, projectsCreated: videos }),
+        });
+        const local = (await res.json()) as { brandsCreated?: number; projectsCreated?: number };
+        if (stopped) return;
+        if ((local.brandsCreated ?? 0) > brands || (local.projectsCreated ?? 0) > videos) {
+          await syncUsage({ brands: local.brandsCreated ?? 0, videos: local.projectsCreated ?? 0 });
+        }
+      } catch { /* the local server may be starting; retried on the next tick */ }
+    };
+    void run();
+    const timer = window.setInterval(run, 15000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [paid, brands, videos, syncUsage]);
+  return null;
+}
 
 function useAuthFromAuthKit() {
   const { isLoading, user, getAccessToken } = useAuth();
@@ -36,7 +68,7 @@ const T = {
     chooseText: "Pick how you want to use MOTIF. You can change this later.",
     soon: "Coming soon",
     free: "Free",
-    freeDesc: "Connect your accounts and agents.",
+    freeDesc: "Download and connect your agent (MCP). 1 video and 1 brand in total.",
     monthly: "Monthly",
     yearly: "Yearly",
     paidDesc: "Templates and styles.",
@@ -62,7 +94,7 @@ const T = {
     chooseText: "اختر كيف تريد استخدام MOTIF. يمكنك تغييرها لاحقاً.",
     soon: "قريباً",
     free: "مجانية",
-    freeDesc: "اربط حساباتك ووكلاءك فقط.",
+    freeDesc: "نزّل التطبيق واربط وكيلك (MCP). فيديو واحد وبراند واحد فقط.",
     monthly: "شهرية",
     yearly: "سنوية",
     paidDesc: "قوالب وستايلات.",
@@ -144,7 +176,7 @@ function SignedIn({ lang, children }: { lang: "en" | "ar"; children: ReactNode }
 
   if (me === undefined) return <Shell lang={lang}><p>{t.loading}</p></Shell>;
   const modal = checkout ? <CheckoutModal lang={lang} plan={checkout} onClose={() => setCheckout(null)} onDone={() => setCheckout(null)} /> : null;
-  if (me?.plan) return <>{children}{modal}</>;
+  if (me?.plan) return <><UsageSync me={me} />{children}{modal}</>;
 
   const pick = async (plan: PlanId) => {
     setBusy(plan);
