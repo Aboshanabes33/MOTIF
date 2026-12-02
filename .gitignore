@@ -17,3 +17,5 @@ coverage/
 .env.windows
 .env.macos
 server/build-config.json
+.agents/
+founder-ar-berfor.mp4

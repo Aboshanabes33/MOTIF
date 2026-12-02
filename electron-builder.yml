@@ -8,6 +8,7 @@ asar: true
 asarUnpack:
   - mcp/**
   - server/**
+  - video-edit/**
 files:
   - dist-web/**
   - electron/**

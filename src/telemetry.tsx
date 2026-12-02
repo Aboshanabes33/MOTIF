@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/react";
 import type { ReactNode } from "react";
-import posthog, { isPostHogConfigured } from "./posthog";
+import posthog, { isPostHogConfigured, posthogHost, posthogKey } from "./posthog";
 
 let enabled = false;
 let active = false;
@@ -22,8 +22,10 @@ function linkSentry(ph: { get_distinct_id: () => string; get_session_id: () => s
 export async function initializeClientTelemetry(telemetryEnabled: boolean) {
   enabled = telemetryEnabled;
   if (!telemetryEnabled) {
-    if (active) {
+    if (posthogStarted) {
       posthog.opt_out_capturing();
+    }
+    if (active) {
       await Sentry.close(1000).catch(() => {});
       active = false;
     }
@@ -46,16 +48,27 @@ export async function initializeClientTelemetry(telemetryEnabled: boolean) {
       });
     }
     serverOnlyAnalytics = Boolean(browserConfig.posthogConfigured && !browserConfig.posthogPublicKey);
-    if (browserConfig.posthogPublicKey) {
-      if (isPostHogConfigured || posthogStarted) {
-        posthog.opt_in_capturing();
-      } else {
-        posthog.init(browserConfig.posthogPublicKey, {
-          ...(browserConfig.posthogHost ? { api_host: browserConfig.posthogHost } : {}),
-          persistence: "localStorage",
-        });
-        posthogStarted = true;
-      }
+    const key = isPostHogConfigured ? posthogKey : browserConfig.posthogPublicKey;
+    const host = isPostHogConfigured ? posthogHost : browserConfig.posthogHost;
+    if (key && !posthogStarted) {
+      posthog.init(key, {
+        ...(host ? { api_host: host } : {}),
+        defaults: "2026-08-30",
+        persistence: "localStorage",
+        capture_exceptions: {
+          capture_unhandled_errors: true,
+          capture_unhandled_rejections: true,
+          capture_console_errors: false,
+        },
+        logs: {
+          serviceName: "motif-desktop-renderer",
+          environment: import.meta.env.MODE,
+        },
+      });
+      posthogStarted = true;
+    }
+    if (posthogStarted) {
+      posthog.opt_in_capturing();
       // Sentry events carry the same anonymous PostHog ids (no PII).
       linkSentry(posthog);
     }
@@ -63,17 +76,22 @@ export async function initializeClientTelemetry(telemetryEnabled: boolean) {
   } catch { /* telemetry never affects app startup */ }
 }
 
-export function captureAppEvent(event: string, properties: Record<string, string | number | boolean> = {}) {
+export function captureAppEvent(
+  event: string,
+  properties: Record<string, string | number | boolean | string[]> = {},
+) {
   if (!enabled) return;
   if (serverOnlyAnalytics) {
     fetch("/api/telemetry/event", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ event, properties }) }).catch(() => {});
-  } else posthog.capture(event, properties);
+  } else if (posthogStarted) {
+    posthog.capture(event, properties);
+  }
 }
 
 export function reportAppError(error: unknown) {
   if (!enabled) return;
   const eventId = Sentry.captureException(error);
-  try { posthog.capture("app_error", { sentry_event_id: eventId }); } catch { /* best-effort */ }
+  captureAppEvent("app_error", { sentry_event_id: eventId });
 }
 
 export function TelemetryErrorBoundary({ children }: { children: ReactNode }) {

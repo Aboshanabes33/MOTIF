@@ -11,6 +11,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createMotifStore } from "./store.mjs";
 import { fetchReleasesPayload, CURRENT_RELEASE } from "./releases.mjs";
@@ -25,7 +26,7 @@ import {
   initializeTelemetry,
   telemetryConfig,
 } from "./telemetry.mjs";
-import { logBackendStarted, logVideoStageCompleted, shutdownPostHogLogs } from "./posthog-logs.mjs";
+import { logBackendStarted, logVideoStageCompleted, setLogTelemetryEnabled, shutdownPostHogLogs } from "./posthog-logs.mjs";
 import {
   MCP_SERVER_INFO,
   MCP_TOOLS,
@@ -83,7 +84,50 @@ function sendJson(res, status, data) {
   res.end(body);
 }
 
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+const analyticsSessionId = randomUUID();
+
+function hostnameOf(value) {
+  try {
+    return new URL(`http://${String(value || "")}`).hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function isLoopbackHostname(value) {
+  const hostname = hostnameOf(value);
+  return LOOPBACK_HOSTS.has(hostname) || hostname.endsWith(".localhost");
+}
+
+/**
+ * Block cross-site requests and DNS rebinding against the loopback API.
+ * Browser fetches from the served app (or the Vite proxy) are same-site;
+ * a page on another origin is rejected before any route runs.
+ */
+function requestAllowed(req) {
+  if (!isLoopbackHostname(req.headers.host)) return false;
+  const origin = req.headers.origin;
+  if (origin) {
+    try {
+      const parsed = new URL(String(origin));
+      if (!["http:", "https:"].includes(parsed.protocol) || !isLoopbackHostname(parsed.host)) return false;
+    } catch {
+      return false;
+    }
+  }
+  const site = String(req.headers["sec-fetch-site"] || "").toLowerCase();
+  if (site && !["same-origin", "same-site", "none"].includes(site)) return false;
+  return true;
+}
+
 function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
+  const contentType = String(req.headers["content-type"] || "").toLowerCase();
+  if (!contentType.startsWith("application/json")) {
+    return Promise.reject(
+      Object.assign(new Error("Content-Type must be application/json"), { status: 415 }),
+    );
+  }
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -179,6 +223,7 @@ export async function startMotifServer(opts = {}) {
     cleanInit: opts.cleanInit,
   });
   await initializeTelemetry(Boolean(store.readPrefs().telemetryEnabled));
+  setLogTelemetryEnabled(Boolean(store.readPrefs().telemetryEnabled));
 
   // SSE subscribers
   const sseClients = new Set();
@@ -229,7 +274,8 @@ export async function startMotifServer(opts = {}) {
       return true;
     }
     const target = path.resolve(releaseDir, rawName);
-    if (!target.startsWith(path.resolve(releaseDir) + path.sep) || !fs.existsSync(target)) {
+    const relative = path.relative(path.resolve(releaseDir), target);
+    if (!relative || relative.startsWith("..") || path.isAbsolute(relative) || !fs.existsSync(target)) {
       sendJson(res, 404, { error: "Download artifact not found" });
       return true;
     }
@@ -262,8 +308,10 @@ export async function startMotifServer(opts = {}) {
   function serveStaticFile(req, res, pathname) {
     if (!fs.existsSync(staticDir)) return false;
     const cleanPath = pathname === "/" ? "/index.html" : pathname;
-    const candidate = path.resolve(staticDir, `.${cleanPath}`);
-    if (!candidate.startsWith(path.resolve(staticDir))) {
+    const staticRoot = path.resolve(staticDir);
+    const candidate = path.resolve(staticRoot, `.${cleanPath}`);
+    const relative = path.relative(staticRoot, candidate);
+    if (relative.startsWith("..") || path.isAbsolute(relative)) {
       sendJson(res, 403, { error: "Forbidden" });
       return true;
     }
@@ -295,9 +343,21 @@ export async function startMotifServer(opts = {}) {
   }
 
   const server = http.createServer(async (req, res) => {
-    const urlObj = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-    const pathname = decodeURIComponent(urlObj.pathname);
     const method = (req.method || "GET").toUpperCase();
+
+    if (!requestAllowed(req)) {
+      return sendJson(res, 403, { error: "Cross-site requests are not allowed" });
+    }
+
+    let urlObj;
+    let pathname;
+    try {
+      // A fixed loopback base avoids trusting the Host header for URL parsing.
+      urlObj = new URL(req.url || "/", "http://127.0.0.1");
+      pathname = decodeURIComponent(urlObj.pathname);
+    } catch {
+      return sendJson(res, 400, { error: "Malformed request URL" });
+    }
 
     try {
       // --- Health & Info ---
@@ -396,6 +456,7 @@ export async function startMotifServer(opts = {}) {
         const body = await readJsonBody(req);
         const updated = store.writePrefs(body);
         await initializeTelemetry(Boolean(updated.telemetryEnabled));
+        setLogTelemetryEnabled(Boolean(updated.telemetryEnabled));
         broadcast("prefs", { brandsCount: updated.brands.length, at: Date.now() });
         return sendJson(res, 200, updated);
       }
@@ -525,16 +586,51 @@ export async function startMotifServer(opts = {}) {
       }
 
       const vnAudioMatch = /^\/api\/voice-notes\/([^/]+)\/audio$/.exec(pathname);
-      if (vnAudioMatch && method === "GET") {
+      if (vnAudioMatch && (method === "GET" || method === "HEAD")) {
         const audio = store.getVoiceNoteAudioPath(decodeURIComponent(vnAudioMatch[1]));
         if (!audio) return sendJson(res, 404, { error: "Audio not found" });
         const stat = fs.statSync(audio.filePath);
-        res.writeHead(200, {
+        const total = stat.size;
+        const range = String(req.headers.range || "").trim();
+        const headers = {
           "content-type": audio.mimeType,
-          "content-length": stat.size,
           "accept-ranges": "bytes",
-        });
-        fs.createReadStream(audio.filePath).pipe(res);
+          "cache-control": "no-store",
+        };
+        let start = 0;
+        let end = Math.max(0, total - 1);
+        let status = 200;
+
+        if (range) {
+          const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+          if (!match || (!match[1] && !match[2]) || total === 0) {
+            res.writeHead(416, { "content-range": `bytes */${total}` });
+            return res.end();
+          }
+          if (match[1]) {
+            start = Number(match[1]);
+            end = match[2] ? Number(match[2]) : total - 1;
+          } else {
+            const suffix = Number(match[2]);
+            start = Math.max(0, total - suffix);
+            end = total - 1;
+          }
+          if (!Number.isFinite(start) || !Number.isFinite(end) || start >= total || start > end) {
+            res.writeHead(416, { "content-range": `bytes */${total}` });
+            return res.end();
+          }
+          end = Math.min(end, total - 1);
+          status = 206;
+          headers["content-range"] = `bytes ${start}-${end}/${total}`;
+        }
+
+        headers["content-length"] = String(total === 0 ? 0 : end - start + 1);
+        res.writeHead(status, headers);
+        if (method === "HEAD" || total === 0) {
+          res.end();
+          return;
+        }
+        fs.createReadStream(audio.filePath, { start, end }).pipe(res);
         return;
       }
 
@@ -713,8 +809,14 @@ export async function startMotifServer(opts = {}) {
           name: body.name,
           mode: body.mode || "full",
         });
-        if (body.stage === "transcribe" && typeof body.posthogDistinctId === "string") {
-          captureTranscription({ distinctId: body.posthogDistinctId, work: body.work, result });
+        if (body.stage === "transcribe") {
+          const telemetryEnabled = Boolean(store.readPrefs().telemetryEnabled);
+          captureTranscription({
+            distinctId: analyticsSessionId,
+            work: body.work,
+            result,
+            telemetryEnabled,
+          });
         }
         logVideoStageCompleted({ stage: body.stage, result });
         broadcast("video", { stage: body.stage, gate: result.gate, at: Date.now() });

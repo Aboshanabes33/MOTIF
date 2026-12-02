@@ -258,7 +258,7 @@ export function VoiceNoteView({
                         e.stopPropagation();
                         onDeleteVoiceNote(note.id);
                       }}
-                      aria-label="Delete voice note"
+                      aria-label={translate(lang, "aria.deleteVoiceNote")}
                     >
                       <Trash2 size={14} />
                     </button>

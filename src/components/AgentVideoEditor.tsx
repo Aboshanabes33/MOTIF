@@ -3,8 +3,9 @@ import { Player, type PlayerRef } from "@remotion/player";
 import "@hyperframes/player";
 import { ArrowLeft, Captions, Check, Film, Layers, Play, Sparkles, WandSparkles } from "lucide-react";
 import type { Brand, Lang, Project } from "../types";
+import { translate } from "../i18n";
 import { RemotionMotionComposition } from "../motion/RemotionMotionComposition";
-import posthog, { isPostHogConfigured } from "../posthog";
+import { captureAppEvent } from "../telemetry";
 
 interface Props { project: Project; brand?: Brand; lang: Lang; onClose: () => void; onSave: (patch: Partial<Project>) => Promise<void>; }
 export function AgentVideoEditor({ project, brand, lang, onClose, onSave }: Props) {
@@ -28,14 +29,14 @@ export function AgentVideoEditor({ project, brand, lang, onClose, onSave }: Prop
   const durationFrames = Math.max(90, (project.durationSec || 30) * 30);
   const hyperframesUrl = useMemo(() => `/api/projects/${encodeURIComponent(project.id)}/hyperframes/index.html?v=${hyperframesRevision}`, [project.id, hyperframesRevision]);
   const isAr = lang === "ar";
-  const save = async () => { setSaving(true); try { await onSave({ aiEdit: { ...currentEdit, stats: { ...currentEdit.stats, scenes: scenes.length, captions: captions.length } } }); if (isPostHogConfigured) posthog.capture("video_editor_changes_saved", { caption_count: captions.length, engine, scene_count: scenes.length }); setHyperframesRevision(Date.now()); } finally { setSaving(false); } };
+  const save = async () => { setSaving(true); try { await onSave({ aiEdit: { ...currentEdit, stats: { ...currentEdit.stats, scenes: scenes.length, captions: captions.length } } }); captureAppEvent("video_editor_changes_saved", { caption_count: captions.length, engine, scene_count: scenes.length }); setHyperframesRevision(Date.now()); } finally { setSaving(false); } };
 
   return <section className="agent-editor" aria-label={isAr ? "محرر فيديو الوكيل" : "Agent Video Editor"}>
     <header className="agent-editor-header">
       <button className="btn btn--ghost" onClick={onClose}><ArrowLeft size={16}/>{isAr ? "العودة للبراند" : "Back to brand"}</button>
       <div className="agent-editor-heading"><span className="pill-badge pill-badge--accent"><Sparkles size={13}/>{isAr ? "تعديل بالذكاء الاصطناعي" : "AI edited"}</span><h2>{project.name}</h2><p>{brand?.name || "MOTIF"} · {project.aspect} · {project.durationSec || "—"}s</p></div>
       <button className="btn btn--primary" disabled={saving} onClick={save}><Check size={15}/>{saving ? (isAr ? "جارٍ الحفظ…" : "Saving…") : (isAr ? "حفظ التعديلات" : "Save changes")}</button>
-      <div className="engine-switch" aria-label="Motion engine"><button className={engine === "remotion" ? "is-active" : ""} onClick={() => setEngine("remotion")}>Remotion</button><button className={engine === "hyperframes" ? "is-active" : ""} onClick={() => setEngine("hyperframes")}>HyperFrames</button></div>
+      <div className="engine-switch" aria-label={translate(lang, "aria.motionEngine")}><button className={engine === "remotion" ? "is-active" : ""} onClick={() => setEngine("remotion")}>Remotion</button><button className={engine === "hyperframes" ? "is-active" : ""} onClick={() => setEngine("hyperframes")}>HyperFrames</button></div>
     </header>
     <div className="agent-editor-grid">
       <main className="agent-editor-main">
@@ -47,7 +48,7 @@ export function AgentVideoEditor({ project, brand, lang, onClose, onSave }: Prop
           <div className="timeline-ruler"><span>00:00</span><span>{Math.floor((project.durationSec || 0) / 2)}s</span><span>{project.durationSec || 0}s</span></div>
           <div className="timeline-track"><label><Film size={13}/>{isAr ? "المشاهد" : "Scenes"}</label><div className="timeline-blocks">{scenes.map((scene, index) => <button key={scene.id} style={{ flex: Math.max(1, scene.duration), background: `linear-gradient(135deg, ${project.accentFrom || "#ffe600"}, ${index % 2 ? "#214d4b" : "#356b60"})` }} onClick={() => { setFrame(scene.start * (project.fps || 30)); playerRef.current?.seekTo(scene.start * (project.fps || 30)); }} title={scene.title}>{scene.title}</button>)}</div></div>
           <div className="timeline-track"><label><Captions size={13}/>{isAr ? "التعليقات" : "Captions"}</label><div className="caption-blocks">{captions.map((caption, index) => <span key={`${caption}-${index}`}>{caption}</span>)}</div></div>
-          <input className="timeline-scrubber" aria-label="Timeline position" type="range" min={0} max={durationFrames} value={frame} onChange={(event) => { const nextFrame = Number(event.target.value); setFrame(nextFrame); playerRef.current?.seekTo(nextFrame); }}/>
+          <input className="timeline-scrubber" aria-label={translate(lang, "aria.timelinePosition")} type="range" min={0} max={durationFrames} value={frame} onChange={(event) => { const nextFrame = Number(event.target.value); setFrame(nextFrame); playerRef.current?.seekTo(nextFrame); }}/>
         </div>
       </main>
       <aside className="agent-story content-card"><div className="agent-story-title"><Sparkles size={17}/><h3>{isAr ? "ماذا أنجز الوكيل" : "What the agent did"}</h3></div>

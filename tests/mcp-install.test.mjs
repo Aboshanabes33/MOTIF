@@ -47,6 +47,7 @@ test("one-click install writes MOTIF into each agent's own config without touchi
   // Installing again is idempotent and reported as already connected.
   const again = installClient({ ...opts, client: "cursor", mcpScriptPath: MCP_SCRIPT, dataDir });
   assert.equal(again.alreadyConnected, true);
+  assert.notEqual(again.backup, cursored.backup, "backups never overwrite each other");
 
   // OpenCode v1 uses mcp.<name>; preserve unrelated settings and keep a backup.
   const openCodeDir = path.join(home, ".config", "opencode");
@@ -67,6 +68,8 @@ test("one-click install writes MOTIF into each agent's own config without touchi
   const openCodeV2 = JSON.parse(fs.readFileSync(path.join(openCodeDir, "opencode.json"), "utf8"));
   assert.deepEqual(openCodeV2.mcp.servers.motif.command, ["node", MCP_SCRIPT]);
   assert.equal(openCodeV2.mcp.motif, undefined);
+  const openCodeV2Again = installClient({ ...opts, client: "opencode", mcpScriptPath: MCP_SCRIPT, dataDir });
+  assert.equal(openCodeV2Again.alreadyConnected, true, "v2 servers map is detected as already connected");
   removeClient({ ...opts, client: "opencode" });
 
   // Codex uses TOML and keeps its other tables.
@@ -112,6 +115,11 @@ test("install refuses to clobber an invalid config and detect reports state per 
     ["opencode", "claude-desktop", "claude-code", "cursor", "windsurf", "vscode", "codex"],
   );
   assert.equal(detected.find((d) => d.id === "cursor").configured, false);
+  assert.equal(
+    detected.find((d) => d.id === "claude-code").installed,
+    false,
+    "~/.claude.json's parent is the home folder and is not proof of an install",
+  );
 
   assert.throws(() => installClient({ ...opts, client: "nope", mcpScriptPath: MCP_SCRIPT }), /Unknown MCP client/);
   fs.rmSync(home, { recursive: true, force: true });

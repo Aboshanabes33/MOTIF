@@ -179,10 +179,10 @@ export function BrandsView({
                   {linkedCount} {isAr ? "فيديو" : "videos"}
                 </span>
                 <div className="brand-row-actions" onClick={(e) => e.stopPropagation()}>
-                  <button className="btn btn--ghost icon-btn" onClick={() => onEditBrand(brand)} aria-label="Edit">
+                  <button className="btn btn--ghost icon-btn" onClick={() => onEditBrand(brand)} aria-label={translate(lang, "aria.editBrand", { name: brand.name })}>
                     <Pencil size={15} />
                   </button>
-                  <button className="btn btn--ghost icon-btn" onClick={() => onDeleteBrand(brand)} aria-label="Delete">
+                  <button className="btn btn--ghost icon-btn" onClick={() => onDeleteBrand(brand)} aria-label={translate(lang, "aria.deleteBrand", { name: brand.name })}>
                     <Trash2 size={15} />
                   </button>
                 </div>

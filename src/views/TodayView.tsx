@@ -46,7 +46,7 @@ export function TodayView({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {/* Segmented Liquid Glass Control (DESIGN.md: 380px glass pill, flat active fill inside) */}
-      <div className="seg-control glass" role="tablist" aria-label="Today filter">
+      <div className="seg-control glass" role="tablist" aria-label={translate(lang, "aria.todayFilter")}>
         {(["all", "videos", "footage"] as TodaySegment[]).map((seg) => (
           <button
             key={seg}

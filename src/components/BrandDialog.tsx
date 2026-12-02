@@ -31,9 +31,18 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
   const handleLogoFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const resetInput = () => {
+      if (fileRef.current) fileRef.current.value = "";
+    };
     setError("");
+    if (!/^image\/(?:png|jpeg|webp|gif)$/i.test(file.type)) {
+      setError(translate(lang, "brands.form.logoType"));
+      resetInput();
+      return;
+    }
     if (file.size > MAX_LOGO_BYTES) {
       setError(translate(lang, "brands.form.logoTooBig"));
+      resetInput();
       return;
     }
     const reader = new FileReader();
@@ -41,6 +50,11 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
       if (typeof reader.result === "string") {
         setLogo(reader.result);
       }
+      resetInput();
+    };
+    reader.onerror = () => {
+      setError(translate(lang, "brands.form.logoType"));
+      resetInput();
     };
     reader.readAsDataURL(file);
   };
@@ -107,7 +121,7 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
               {translate(lang, "brands.subtitle")}
             </p>
           </div>
-          <button type="button" className="btn btn--ghost icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn btn--ghost icon-btn" onClick={onClose} aria-label={translate(lang, "aria.close")}>
             <X size={16} />
           </button>
         </div>
@@ -156,7 +170,7 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+                accept="image/png,image/jpeg,image/webp,image/gif"
                 hidden
                 onChange={handleLogoFile}
               />
@@ -201,7 +215,7 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
                       className="btn btn--ghost"
                       style={{ height: 22, width: 22, padding: 0 }}
                       onClick={() => removeColor(idx)}
-                      aria-label="Remove color"
+                      aria-label={translate(lang, "aria.removeColor")}
                     >
                       <X size={12} />
                     </button>

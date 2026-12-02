@@ -153,6 +153,41 @@ function isDir(p) {
   }
 }
 
+function resolveWorkDir(work, { mustExist = false } = {}) {
+  if (typeof work !== "string" || !work.trim()) {
+    throw Object.assign(new Error("Work folder is required"), { status: 400, code: "WORK_REQUIRED" });
+  }
+  const root = path.resolve(path.join(resolveEditingHome(), "projects"));
+  const dir = path.resolve(work);
+  const relative = path.relative(root, dir);
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) {
+    throw Object.assign(new Error("Work folder must be inside the video-edit projects directory"), {
+      status: 400,
+      code: "WORK_OUTSIDE_PROJECTS",
+    });
+  }
+  if (mustExist) {
+    if (!isDir(dir)) {
+      throw Object.assign(new Error(`Work folder not found: ${dir}`), { status: 404, code: "WORK_NOT_FOUND" });
+    }
+    // Resolve symlinks so a linked folder cannot escape the projects root.
+    try {
+      const realRoot = fs.realpathSync(root);
+      const realDir = fs.realpathSync(dir);
+      const realRelative = path.relative(realRoot, realDir);
+      if (!realRelative || realRelative.startsWith("..") || path.isAbsolute(realRelative)) {
+        throw Object.assign(new Error("Work folder must be inside the video-edit projects directory"), {
+          status: 400,
+          code: "WORK_OUTSIDE_PROJECTS",
+        });
+      }
+    } catch (error) {
+      if (error?.status) throw error;
+    }
+  }
+  return dir;
+}
+
 function stamp(p) {
   try {
     const s = fs.statSync(p);
@@ -288,7 +323,7 @@ export function stagePlan({ stageId, mode = "full", work, name }) {
   const stack = readStack();
   const stage = stack.stages.find((s) => s.id === stageId);
   if (!stage) throw Object.assign(new Error(`Unknown stage: ${stageId}`), { code: -32602 });
-  const workDir = path.resolve(String(work || ""));
+  const workDir = resolveWorkDir(work);
   const clipName = name || path.basename(workDir);
   const fill = (c) =>
     c
@@ -337,8 +372,7 @@ export function clipPlan({ name, mode = "full", frame = "tall", source }) {
 export function writeClipMode({ work, mode }) {
   const stack = readStack();
   if (!stack.modes[mode]) throw Object.assign(new Error(`Unknown mode: ${mode}`), { status: 400 });
-  const dir = path.resolve(String(work || ""));
-  if (!isDir(dir)) throw Object.assign(new Error(`Work folder not found: ${dir}`), { status: 404 });
+  const dir = resolveWorkDir(work, { mustExist: true });
   const payload = { mode };
   fs.writeFileSync(path.join(dir, "mode.json"), `${JSON.stringify(payload, null, 1)}\n`, "utf8");
   return { ok: true, work: dir, mode };
@@ -371,7 +405,8 @@ export const GATE_SCRIPTS = Object.freeze({
  * Only scripts from a fixed allowlist run, work must be an existing folder.
  */
 export function runStage({ stageId, work, name, mode = "full", onLine, timeoutMs = 900_000 }) {
-  const plan = stagePlan({ stageId, mode, work, name });
+  const workDir = resolveWorkDir(work, { mustExist: true });
+  const plan = stagePlan({ stageId, mode, work: workDir, name });
   const allowed = plan.commands.filter((c) => {
     const m = c.match(/python3 scripts\/([\w.-]+\.py)/) || c.match(/node scripts\/([\w.-]+\.js)/);
     return m && RUN_ALLOWED.has(m[1]);

@@ -29,15 +29,22 @@ if (posthogKey && posthogHost) {
 }
 
 const posthogLogger = loggerProvider?.getLogger("motif-posthog-logs");
+let enabled = false;
 
-if (!posthogLogger && process.env.NODE_ENV !== "production") {
+if (!posthogLogger && (posthogKey || posthogHost) && process.env.NODE_ENV !== "production") {
   const missingVariable = posthogKey ? "POSTHOG_HOST" : "POSTHOG_API_KEY";
   console.warn(
     `${missingVariable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missingVariable} is configured`,
   );
 }
 
+/** Server logs follow the same user consent as every other telemetry channel. */
+export function setLogTelemetryEnabled(value) {
+  enabled = Boolean(value);
+}
+
 function emitLog(record) {
+  if (!enabled) return;
   try {
     posthogLogger?.emit(record);
   } catch {

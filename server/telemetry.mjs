@@ -62,8 +62,13 @@ export function captureTelemetryError(error, enabled = false) {
   const message = String(error?.message || error || "Unknown error").slice(0, 500);
   recordDiagnostic({ kind: "error", message });
   if (enabled) {
-    sentry?.captureException(error instanceof Error ? error : new Error(message));
-    posthog?.capture({ distinctId: anonymousSessionId, event: "motif_server_error", properties: { kind: "server_error" } });
+    // Error messages can contain brand names, project ids, or work paths. Send
+    // only a stable error code/name off-device; the full message stays local.
+    const code = String(error?.code || error?.name || "Error").slice(0, 80);
+    const safeError = new Error(`motif_server_error:${code}`);
+    safeError.name = "MotifServerError";
+    sentry?.captureException(safeError);
+    posthog?.capture({ distinctId: anonymousSessionId, event: "motif_server_error", properties: { kind: "server_error", code } });
   }
 }
 
