@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "code-verify-and-clean-skill": {
+      "commit": "d5e201418b37ab205dbe3df2c314d1ab28b2c142",
+      "computedHash": "856d360192f222ae75b218b2520346c36e8c5f9678cb45f31445e692bf84637a",
+      "skillPath": "SKILL.md",
+      "source": "azozgg23/codeagentverify",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
