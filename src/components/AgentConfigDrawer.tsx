@@ -6,6 +6,7 @@ import { McpView } from "../views/McpView";
 import { VideoAgentView } from "../views/VideoAgentView";
 import { ReleaseView } from "../views/ReleaseView";
 import { captureAppEvent } from "../telemetry";
+import { translate } from "../i18n";
 
 import { AccountPane } from "../auth/AuthGate";
 type Pane = "connect" | "video" | "account" | "updates" | "privacy" | "technical";
@@ -25,13 +26,13 @@ export function AgentConfigDrawer({ lang, version, status, releases, prefs, onPr
     if (!selectedAgent) return;
     setInstalling(true);
     try { const result = await api.installMcpClient(selectedAgent); onPrefs({ selectedAgent }); captureAppEvent("mcp_agent_connected", { agent: selectedAgent }); onToast(isAr ? `تمت إضافة MOTIF إلى ${result.label}. أعد تشغيل التطبيق.` : `MOTIF added to ${result.label}. Restart that app to finish.`); onAfterInvoke(); }
-    catch (error) { onToast(error instanceof Error ? error.message : "Could not add agent"); }
+    catch (error) { onToast(error instanceof Error ? error.message : translate(lang, "toast.agentAddFailed")); }
     finally { setInstalling(false); }
   };
   const checkUpdates = async () => { setUpdateState(isAr ? "جارٍ التحقق…" : "Checking…"); try { const result = await api.checkUpdates(); setUpdateState(result.updateAvailable ? (isAr ? `يتوفر إصدار ${result.latestVersion}` : `Version ${result.latestVersion} is available`) : (isAr ? "أنت تستخدم أحدث إصدار" : "You're up to date")); } catch { setUpdateState(isAr ? "تعذر التحقق الآن" : "Could not check right now"); } };
   const selectPane = (next: Pane) => { setPane(next); if (next === "privacy") api.getDiagnostics().then((items) => setDiagnostics(items)).catch(() => {}); };
   return <div className="settings-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><aside className="agent-config-drawer" role="dialog" aria-modal="true" aria-label={isAr ? "الإعدادات" : "Settings"}>
-    <header className="settings-header"><div className="settings-brand-icon"><Settings2 size={19}/></div><div><span className="eyebrow">MOTIF</span><h2>{isAr ? "الإعدادات" : "Settings"}</h2></div><button className="btn btn--ghost icon-btn" onClick={onClose} aria-label="Close"><X size={17}/></button></header>
+    <header className="settings-header"><div className="settings-brand-icon"><Settings2 size={19}/></div><div><span className="eyebrow">MOTIF</span><h2>{isAr ? "الإعدادات" : "Settings"}</h2></div><button className="btn btn--ghost icon-btn" onClick={onClose} aria-label={translate(lang, "aria.close")}><X size={17}/></button></header>
     <div className="settings-layout"><nav className="settings-nav">{(Object.keys(paneLabels) as Pane[]).map((item) => <button key={item} className={pane === item ? "is-active" : ""} onClick={() => selectPane(item)}><span>{paneLabels[item][isAr ? 1 : 0]}</span><ChevronRight size={14}/></button>)}</nav>
       <div className="settings-content">
         {pane === "connect" && <section><div className="settings-intro"><Sparkles size={19}/><h3>{isAr ? "اربط وكيلك المفضل" : "Connect your AI agent"}</h3><p>{isAr ? "اختر التطبيق الذي تستخدمه. سيضيف MOTIF الاتصال تلقائياً — بدون نسخ أو إعداد يدوي." : "Choose the AI app you use. MOTIF adds the connection automatically—no copying or manual setup."}</p></div><div className="agent-choice-list">{clients.map((client) => <button key={client.id} className={`agent-choice ${selectedAgent === client.id ? "is-selected" : ""}`} onClick={() => setSelectedAgent(client.id)}><span className="agent-choice-icon"><Cpu size={16}/></span><span><strong>{client.label}</strong><small>{client.configured ? (isAr ? "متصل بالفعل" : "Already connected") : client.installed ? (isAr ? "تم العثور عليه" : "Detected on this device") : (isAr ? "يمكنك اختياره للربط" : "Available to connect")}</small></span>{selectedAgent === client.id && <Check size={17}/>}</button>)}</div><button className="btn btn--primary settings-primary-action" disabled={!selectedAgent || installing} onClick={addAgent}><Sparkles size={16}/>{installing ? (isAr ? "جارٍ الإضافة…" : "Adding…") : isAr ? "إضافة MCP تلقائياً" : "Add MCP automatically"}</button><small className="settings-footnote">{isAr ? "قد تحتاج لإعادة تشغيل تطبيق الوكيل ليظهر MOTIF." : "You may need to restart your agent app to see MOTIF."}</small></section>}

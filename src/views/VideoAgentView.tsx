@@ -30,7 +30,7 @@ import type {
 } from "../types";
 import { api } from "../api/client";
 import { translate } from "../i18n";
-import posthog, { isPostHogConfigured } from "../posthog";
+import { captureAppEvent } from "../telemetry";
 
 interface VideoAgentViewProps {
   lang: Lang;
@@ -162,16 +162,13 @@ export function VideoAgentView({ lang, onToast }: VideoAgentViewProps) {
         work: plan.work,
         name: plan.name,
         mode: plan.mode,
-        posthogDistinctId: isPostHogConfigured ? posthog.get_distinct_id() : undefined,
       });
       setRunResult({ ...res, stage: stepId });
-      if (isPostHogConfigured) {
-        posthog.capture("video_stage_run_completed", {
-          gate: res.gate,
-          stage: stepId,
-          succeeded: res.ok,
-        });
-      }
+      captureAppEvent("video_stage_run_completed", {
+        gate: res.gate,
+        stage: stepId,
+        succeeded: res.ok,
+      });
       if (res.gate === "refused") onToast(translate(lang, "agent.gateRefused"));
       if (res.gate === "ok") {
         onToast(translate(lang, "agent.gateOk"));
@@ -190,13 +187,11 @@ export function VideoAgentView({ lang, onToast }: VideoAgentViewProps) {
       const res = await api.getVideoPlan({ name: newName.trim(), mode });
       setPlan(res);
       setSelectedClip(res.name);
-      if (isPostHogConfigured) {
-        posthog.capture("video_clip_plan_created", {
-          frame: res.frame,
-          mode: res.mode,
-          stage_count: res.steps.length,
-        });
-      }
+      captureAppEvent("video_clip_plan_created", {
+        frame: res.frame,
+        mode: res.mode,
+        stage_count: res.steps.length,
+      });
       setNewName("");
       onToast(res.work);
       refresh();
@@ -479,7 +474,7 @@ export function VideoAgentView({ lang, onToast }: VideoAgentViewProps) {
                           {commands.map((c) => (
                             <div key={c} className="cmd-row">
                               <code dir="ltr">{c}</code>
-                              <button type="button" className="btn btn--ghost icon-btn" onClick={() => copyText(c, c)} aria-label="Copy command">
+                              <button type="button" className="btn btn--ghost icon-btn" onClick={() => copyText(c, c)} aria-label={translate(lang, "aria.copyCommand")}>
                                 {copied === c ? <Check size={12} /> : <Copy size={12} />}
                               </button>
                             </div>

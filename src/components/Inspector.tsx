@@ -79,7 +79,7 @@ export function Inspector({
   const activeRender = projects.find((p) => p.status === "rendering" || p.status === "preparing");
 
   return (
-    <aside className="inspector" aria-label="Inspector">
+    <aside className="inspector" aria-label={translate(lang, "aria.inspector")}>
       {selectedBrand ? (
         <>
           <div className="inspector-head">
@@ -134,7 +134,7 @@ export function Inspector({
                   style={{ height: 30, padding: "0 10px", fontFamily: "var(--font-mono)", fontSize: 11.5 }}
                   onClick={() => {
                     navigator.clipboard?.writeText(hex).catch(() => {});
-                    onToast(`Copied ${hex}`);
+                    onToast(translate(lang, "toast.copiedColor", { color: hex }));
                   }}
                 >
                   <span className="swatch-chip" style={{ background: hex, width: 12, height: 12 }} />

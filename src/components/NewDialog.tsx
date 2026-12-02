@@ -95,7 +95,7 @@ export function NewDialog({
               {translate(lang, "new.subtitle")}
             </p>
           </div>
-          <button type="button" className="btn btn--ghost icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn btn--ghost icon-btn" onClick={onClose} aria-label={translate(lang, "aria.close")}>
             <X size={16} />
           </button>
         </div>

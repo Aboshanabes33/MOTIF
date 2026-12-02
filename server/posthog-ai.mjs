@@ -16,44 +16,44 @@ if (posthogKey && posthogHost) {
   }
 }
 
-if (!posthog && process.env.NODE_ENV !== "production") {
+// Missing analytics configuration is normal: only warn when the user supplied a
+// partial configuration that cannot work.
+if (!posthog && (posthogKey || posthogHost) && process.env.NODE_ENV !== "production") {
   const missingVariable = posthogKey ? "POSTHOG_HOST" : "POSTHOG_API_KEY";
   console.warn(
     `${missingVariable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missingVariable} is configured`,
   );
 }
 
-function readTranscript(work) {
+function readTranscriptModel(work) {
   try {
     const transcript = JSON.parse(fs.readFileSync(path.join(work, "a.json"), "utf8"));
-    return {
-      model: typeof transcript.model === "string" ? transcript.model : "large-v3",
-      text: typeof transcript.text === "string" ? transcript.text : "",
-    };
+    return typeof transcript.model === "string" ? transcript.model : "large-v3";
   } catch {
-    return null;
+    return "large-v3";
   }
 }
 
-export function captureTranscription({ distinctId, work, result }) {
-  if (!posthog || !distinctId) return;
+/**
+ * Record anonymized transcription telemetry.
+ *
+ * Privacy contract: transcription text is never sent. Only the model, latency,
+ * and outcome leave the machine, and only while telemetry is enabled.
+ */
+export function captureTranscription({ distinctId, work, result, telemetryEnabled = false }) {
+  if (!telemetryEnabled || !posthog || !distinctId) return;
 
-  const transcript = result.gate === "ok" ? readTranscript(work) : null;
   const properties = {
     $ai_trace_id: randomUUID(),
     $ai_session_id: null,
     $ai_span_id: randomUUID(),
     $ai_span_name: "video_transcription",
-    $ai_model: transcript?.model || "large-v3",
+    $ai_model: readTranscriptModel(work),
     $ai_provider: process.platform === "darwin" && process.arch === "arm64" ? "mlx-whisper" : "faster-whisper",
     $ai_latency: result.elapsedMs / 1000,
   };
 
-  if (result.gate === "ok") {
-    if (transcript?.text) {
-      properties.$ai_output_choices = [{ role: "assistant", content: transcript.text }];
-    }
-  } else {
+  if (result.gate !== "ok") {
     properties.$ai_is_error = true;
     properties.$ai_error = `Transcription pipeline exited with code ${result.exitCode}`;
   }

@@ -183,15 +183,30 @@ test("HTTP /api/video/edit/* serves status, stack, plan, stage, mode and refuses
   }
 });
 
-test("writeClipMode validates the mode before writing", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "motif-mode-"));
+test("writeClipMode validates the mode and refuses paths outside the projects folder", () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "motif-mode-"));
+  const dir = path.join(home, "projects", "clip");
+  fs.mkdirSync(dir, { recursive: true });
+  const prevVeb = process.env.VEB_HOME;
+  process.env.VEB_HOME = home;
   try {
     assert.throws(() => writeClipMode({ work: dir, mode: "cinema" }), /Unknown mode/);
     writeClipMode({ work: dir, mode: "light" });
     assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "mode.json"), "utf8")).mode, "light");
     assert.throws(() => writeClipMode({ work: path.join(dir, "missing"), mode: "light" }), /not found/);
+    // A folder outside $VEB_HOME/projects is never touched, even if it exists.
+    assert.throws(
+      () => writeClipMode({ work: home, mode: "light" }),
+      /inside the video-edit projects directory/,
+    );
+    assert.throws(
+      () => writeClipMode({ work: path.join(home, "projects", "..", ".."), mode: "light" }),
+      /inside the video-edit projects directory/,
+    );
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    if (prevVeb === undefined) delete process.env.VEB_HOME;
+    else process.env.VEB_HOME = prevVeb;
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });
 

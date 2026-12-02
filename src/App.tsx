@@ -31,7 +31,6 @@ import { SearchView } from "./views/SearchView";
 import { McpView } from "./views/McpView";
 import { VideoAgentView } from "./views/VideoAgentView";
 import { ReleaseView } from "./views/ReleaseView";
-import posthog, { isPostHogConfigured } from "./posthog";
 import { AgentConfigDrawer } from "./components/AgentConfigDrawer";
 import { OnboardingModal } from "./components/OnboardingModal";
 const AgentVideoEditor = lazy(() => import("./components/AgentVideoEditor").then((module) => ({ default: module.AgentVideoEditor })));
@@ -100,7 +99,7 @@ export function App() {
     event: string,
     properties: Record<string, boolean | number | string | string[]> = {},
   ) => {
-    if (isPostHogConfigured) posthog.capture(event, properties);
+    captureAppEvent(event, properties);
   };
 
   // Sync HTML lang & RTL direction
@@ -129,21 +128,8 @@ export function App() {
       }
       setMcpStatus(mcp);
       setConnected(true);
-      if (isPostHogConfigured) {
-        posthog.logger.info("Workspace synchronized", {
-          event: "workspace_synchronized",
-          brand_count: ws.brands?.length || 0,
-          project_count: ws.projects?.length || 0,
-          footage_count: ws.footage?.length || 0,
-        });
-      }
     } catch {
       setConnected(false);
-      if (isPostHogConfigured) {
-        posthog.logger.warn("Workspace synchronization failed", {
-          event: "workspace_synchronization_failed",
-        });
-      }
     }
   }, []);
 
@@ -180,7 +166,7 @@ export function App() {
     };
   }, [refreshWorkspace]);
 
-  // Keyboard shortcuts per DESIGN.md (1–6, /, Escape)
+  // Keyboard shortcuts per DESIGN.md (1–4, /, Escape)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -220,6 +206,12 @@ export function App() {
       }
 
       const keyMap: Record<string, NavView> = { "1": "today", "2": "brands", "3": "voice" };
+      if (e.key === "4") {
+        e.preventDefault();
+        setView("search");
+        requestAnimationFrame(() => searchInputRef.current?.focus());
+        return;
+      }
       if (keyMap[e.key]) {
         e.preventDefault();
         setView(keyMap[e.key]);
@@ -244,7 +236,7 @@ export function App() {
         color_count: res.brand.colors.length,
         has_logo: Boolean(res.brand.logo),
       });
-      pushToast(`Saved “${res.brand.name}”`);
+      pushToast(translate(lang, "toast.brandSaved", { name: res.brand.name }));
     } else {
       const res = await api.createBrand(payload);
       setBrands(res.brands);
@@ -253,7 +245,7 @@ export function App() {
         color_count: res.brand.colors.length,
         has_logo: Boolean(res.brand.logo),
       });
-      pushToast(`Created “${res.brand.name}”`);
+      pushToast(translate(lang, "toast.brandCreated", { name: res.brand.name }));
     }
     refreshWorkspace();
   };
@@ -272,7 +264,7 @@ export function App() {
       );
       refreshWorkspace();
     } catch (err) {
-      pushToast(err instanceof Error ? err.message : "Example failed");
+      pushToast(err instanceof Error ? err.message : translate(lang, "toast.exampleFailed"));
     } finally {
       setExampleBusy(false);
     }
@@ -285,13 +277,12 @@ export function App() {
     setBrands(res.brands);
     if (selected?.kind === "brand" && selected.id === brand.id) setSelected(null);
     captureEvent("brand_deleted");
-    pushToast(`Deleted “${brand.name}”`);
+    pushToast(translate(lang, "toast.brandDeleted", { name: brand.name }));
     refreshWorkspace();
   };
 
   const handleCreateProject = async (payload: Partial<Project>) => {
     const res = await api.createProject(payload);
-    captureAppEvent("project_created", { aspect: res.project.aspect });
     setSelected({ kind: "project", id: res.project.id });
     setView("today");
     captureEvent("project_created", {
@@ -299,7 +290,7 @@ export function App() {
       has_brand: Boolean(res.project.brandId),
       status: res.project.status,
     });
-    pushToast(`Created “${res.project.name}”`);
+    pushToast(translate(lang, "toast.projectCreated", { name: res.project.name }));
     refreshWorkspace();
   };
 
@@ -316,7 +307,7 @@ export function App() {
     await api.deleteProject(id);
     if (selected?.kind === "project" && selected.id === id) setSelected(null);
     captureEvent("project_deleted");
-    pushToast("Project removed");
+    pushToast(translate(lang, "toast.projectRemoved"));
     refreshWorkspace();
   };
 
@@ -328,7 +319,7 @@ export function App() {
       has_project: Boolean(res.footage.projectId),
       kind: res.footage.kind,
     });
-    pushToast(`Added “${res.footage.name}”`);
+    pushToast(translate(lang, "toast.footageAdded", { name: res.footage.name }));
     refreshWorkspace();
   };
 
@@ -356,7 +347,7 @@ export function App() {
       has_project: Boolean(res.voiceNote.projectId),
       has_transcript: Boolean(res.voiceNote.transcript),
     });
-    pushToast(`Saved “${res.voiceNote.title}”`);
+    pushToast(translate(lang, "toast.voiceSaved", { name: res.voiceNote.title }));
     refreshWorkspace();
   };
 
@@ -370,7 +361,7 @@ export function App() {
   const handlePrefsChange = async (patch: Partial<WorkspacePrefs>) => {
     const updated = await api.putPrefs(patch);
     setPrefs(updated);
-    if (patch.telemetryEnabled !== undefined) initializeClientTelemetry(Boolean(updated.telemetryEnabled));
+    if (patch.telemetryEnabled !== undefined) await initializeClientTelemetry(Boolean(updated.telemetryEnabled));
     captureAppEvent("settings_updated", { telemetryEnabled: Boolean(updated.telemetryEnabled) });
   };
 

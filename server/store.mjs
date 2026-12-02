@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 export const MAX_LOGO_BYTES = 2 * 1024 * 1024; // 2 MB per AGENT.md / CLAUDE.md
 const MAX_LOGO_DATA_URL_LEN = Math.ceil(MAX_LOGO_BYTES * 1.4) + 256;
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-const DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/i;
+const DATA_IMAGE_RE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
 const PROJECT_STATUSES = new Set([
   "preparing",
   "editing",
@@ -110,11 +110,13 @@ function safeReadJson(filePath, fallback) {
   }
 }
 
+const SENSITIVE_PREF_KEY_RE = /(?:^|[_-])(?:secret|token|password|dsn|api[_-]?key|public[_-]?key)(?:$|[_-])/i;
+
 function stripSensitivePreferenceKeys(value) {
   if (Array.isArray(value)) return value.map(stripSensitivePreferenceKeys);
   if (!value || typeof value !== "object") return value;
   return Object.fromEntries(Object.entries(value)
-    .filter(([key]) => !/(?:secret|token|password|dsn|api.?key|public.?key)/i.test(key))
+    .filter(([key]) => !SENSITIVE_PREF_KEY_RE.test(key))
     .map(([key, item]) => [key, stripSensitivePreferenceKeys(item)]));
 }
 
@@ -164,7 +166,7 @@ export function validateAndNormalizeBrand(input, existingId = null) {
   if (typeof input.logo === "string" && input.logo.trim()) {
     const trimmed = input.logo.trim();
     if (!DATA_IMAGE_RE.test(trimmed)) {
-      throw Object.assign(new Error("Brand logo must be a valid image data URL (PNG, JPG, WebP, GIF, or SVG)"), {
+      throw Object.assign(new Error("Brand logo must be a valid image data URL (PNG, JPG, WebP, or GIF)"), {
         code: "BRAND_LOGO_INVALID",
         status: 400,
       });
@@ -207,6 +209,19 @@ export function validateAndNormalizeBrand(input, existingId = null) {
   };
 }
 
+/** Normalize a brand that is already stored on disk without inventing timestamps. */
+function normalizeStoredBrand(input) {
+  const storedId =
+    typeof input?.id === "string" && input.id.trim() ? input.id.trim().slice(0, 64) : null;
+  const brand = validateAndNormalizeBrand(input, storedId);
+  const validDate = (value) => typeof value === "string" && value && !Number.isNaN(Date.parse(value));
+  return {
+    ...brand,
+    createdAt: validDate(input?.createdAt) ? input.createdAt : brand.createdAt,
+    updatedAt: validDate(input?.updatedAt) ? input.updatedAt : brand.updatedAt,
+  };
+}
+
 /** The demo brand behind the "Example" button — one click, never seeded automatically. */
 export const EXAMPLE_BRAND = Object.freeze({
   name: "Qafila · قافلة",
@@ -244,6 +259,63 @@ function defaultAiEdit(project = {}) {
       { id: "outro", title: "Brand outro", start: Math.round(duration * 0.89), duration: Math.max(3, Math.round(duration * 0.11)), motion: "fade" },
     ],
     captions: ["A story worth watching", "Crafted with intention", "Made for your next moment"],
+  };
+}
+
+function boundedText(value, max, fallback = "") {
+  return typeof value === "string" ? value.trim().slice(0, max) : fallback;
+}
+
+/** Keep agent edit metadata renderable: strings, bounded arrays, finite numbers. */
+function normalizeAiEdit(input, fallback) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return fallback;
+
+  const scenes = Array.isArray(input.scenes)
+    ? input.scenes
+        .filter((scene) => scene && typeof scene === "object" && !Array.isArray(scene))
+        .slice(0, 60)
+        .map((scene, index) => ({
+          id: boundedText(scene.id, 64, `scene-${index + 1}`),
+          title: boundedText(scene.title, 200),
+          start: Number.isFinite(Number(scene.start)) ? Math.max(0, Number(scene.start)) : 0,
+          duration: Number.isFinite(Number(scene.duration)) ? Math.max(1, Number(scene.duration)) : 5,
+          motion: boundedText(scene.motion, 40, "rise"),
+        }))
+    : null;
+
+  const captions = Array.isArray(input.captions)
+    ? input.captions.filter((caption) => typeof caption === "string").slice(0, 200).map((caption) => caption.slice(0, 500))
+    : null;
+
+  const actions = Array.isArray(input.actions)
+    ? input.actions
+        .filter((action) => action && typeof action === "object" && !Array.isArray(action))
+        .slice(0, 30)
+        .map((action) => ({
+          at: Number.isFinite(Number(action.at)) ? Math.max(0, Number(action.at)) : 0,
+          title: boundedText(action.title, 200),
+          detail: boundedText(action.detail, 500),
+        }))
+    : null;
+
+  let stats = fallback?.stats;
+  if (input.stats && typeof input.stats === "object" && !Array.isArray(input.stats)) {
+    stats = Object.fromEntries(
+      ["cuts", "scenes", "captions", "motionGraphics"].map((key) => [
+        key,
+        Number.isFinite(Number(input.stats[key])) ? Math.max(0, Math.round(Number(input.stats[key]))) : 0,
+      ]),
+    );
+  }
+
+  return {
+    ...fallback,
+    engine: input.engine === "hyperframes" ? "hyperframes" : fallback?.engine || "remotion",
+    agentSummary: boundedText(input.agentSummary, 600, fallback?.agentSummary || ""),
+    stats,
+    actions: actions ?? fallback?.actions ?? [],
+    scenes: scenes ?? fallback?.scenes ?? [],
+    captions: captions ?? fallback?.captions ?? [],
   };
 }
 
@@ -565,17 +637,25 @@ export function createMotifStore(opts = {}) {
   function readPrefs() {
     const raw = safeReadJson(paths.prefsFile, {});
     const safePrefs = stripSensitivePreferenceKeys(raw);
+    const seenBrandIds = new Set();
     const brands = Array.isArray(raw.brands)
       ? raw.brands
           .filter((b) => b && typeof b === "object" && typeof b.name === "string" && b.name.trim())
           .map((b) => {
             try {
-              return validateAndNormalizeBrand(b, b.id || null);
+              return normalizeStoredBrand(b);
             } catch {
               return null;
             }
           })
-          .filter(Boolean)
+          .filter((brand) => {
+            if (!brand) return false;
+            // Older stores can contain duplicate ids; keep the first and drop
+            // the rest so updates never target an ambiguous brand.
+            if (seenBrandIds.has(brand.id)) return false;
+            seenBrandIds.add(brand.id);
+            return true;
+          })
       : [];
     return {
       ...safePrefs,
@@ -594,7 +674,18 @@ export function createMotifStore(opts = {}) {
       if (!Array.isArray(nextPrefs.brands)) {
         throw Object.assign(new Error("brands must be an array"), { status: 400 });
       }
-      merged.brands = nextPrefs.brands.map((b) => validateAndNormalizeBrand(b, b?.id || null));
+      const seen = new Set();
+      merged.brands = nextPrefs.brands.map((b) => {
+        const brand = normalizeStoredBrand(b);
+        if (seen.has(brand.id)) {
+          throw Object.assign(new Error(`Duplicate brand id: ${brand.id}`), {
+            status: 400,
+            code: "BRAND_ID_DUPLICATE",
+          });
+        }
+        seen.add(brand.id);
+        return brand;
+      });
     }
     atomicWriteJson(paths.prefsFile, merged, { backup: true });
     return merged;
@@ -667,7 +758,11 @@ export function createMotifStore(opts = {}) {
 
   function createBrand(payload, { source = "user" } = {}) {
     const prefs = readPrefs();
-    const brand = validateAndNormalizeBrand(payload);
+    // Brand ids are allocated by the store. A client cannot create an id that
+    // collides with an existing brand (or an id it will reuse later).
+    const input = payload && typeof payload === "object" && !Array.isArray(payload) ? { ...payload } : {};
+    delete input.id;
+    const brand = validateAndNormalizeBrand(input);
     prefs.brands = [brand, ...prefs.brands];
     atomicWriteJson(paths.prefsFile, prefs, { backup: true });
     recordActivity({
@@ -786,7 +881,8 @@ export function createMotifStore(opts = {}) {
   }
 
   function createProject(payload, { source = "user" } = {}) {
-    const name = String(payload?.name ?? "").trim().slice(0, 120);
+    const input = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
+    const name = String(input.name ?? "").trim().slice(0, 120);
     if (!name) {
       throw Object.assign(new Error("Project name is required"), { status: 400 });
     }
@@ -798,32 +894,41 @@ export function createMotifStore(opts = {}) {
         .replace(/^-+|-+$/g, "")
         .slice(0, 48) || `clip-${Date.now().toString(36)}`;
     const now = new Date().toISOString();
-    const brand = payload.brandId ? getBrand(payload.brandId) : null;
-    const status = PROJECT_STATUSES.has(payload.status) ? payload.status : "editing";
+    const brand = input.brandId ? getBrand(input.brandId) : null;
+    const status = PROJECT_STATUSES.has(input.status) ? input.status : "editing";
+    const resolution =
+      typeof input.resolution === "string" && input.resolution.trim()
+        ? input.resolution.trim().slice(0, 40)
+        : input.aspect === "16:9"
+          ? "1920×1080"
+          : input.aspect === "1:1"
+            ? "1080×1080"
+            : "1080×1920";
     const project = {
       id: `proj_${crypto.randomBytes(4).toString("hex")}`,
       folder: `${slug}-${crypto.randomBytes(2).toString("hex")}`,
       name,
       brandId: brand ? brand.id : "",
       status,
-      progress: Number.isFinite(Number(payload.progress))
-        ? Math.max(0, Math.min(100, Math.round(Number(payload.progress))))
+      progress: Number.isFinite(Number(input.progress))
+        ? Math.max(0, Math.min(100, Math.round(Number(input.progress))))
         : status === "exported" || status === "approved"
           ? 100
           : status === "preparing"
             ? 15
             : 0,
-      aspect: payload.aspect === "16:9" || payload.aspect === "1:1" ? payload.aspect : "9:16",
-      durationSec: Number.isFinite(Number(payload.durationSec)) ? Math.max(0, Math.round(Number(payload.durationSec))) : 0,
-      resolution:
-        payload.resolution ||
-        (payload.aspect === "16:9" ? "1920×1080" : payload.aspect === "1:1" ? "1080×1080" : "1080×1920"),
-      fps: Number.isFinite(Number(payload.fps)) ? Number(payload.fps) : 30,
+      aspect: input.aspect === "16:9" || input.aspect === "1:1" ? input.aspect : "9:16",
+      durationSec: Number.isFinite(Number(input.durationSec)) ? Math.max(0, Math.round(Number(input.durationSec))) : 0,
+      resolution,
+      fps: Number.isFinite(Number(input.fps)) ? Number(input.fps) : 30,
       accentFrom: brand?.colors?.[0] || "#2f7268",
       accentTo: "#0c2729",
-      summary: String(payload.summary ?? "").trim().slice(0, 400),
-      notes: String(payload.notes ?? "").trim().slice(0, 2000),
-      aiEdit: payload.aiEdit && typeof payload.aiEdit === "object" ? payload.aiEdit : defaultAiEdit({ ...payload, durationSec: payload.durationSec || 42, summary: payload.summary }),
+      summary: String(input.summary ?? "").trim().slice(0, 400),
+      notes: String(input.notes ?? "").trim().slice(0, 2000),
+      aiEdit: normalizeAiEdit(
+        input.aiEdit,
+        defaultAiEdit({ ...input, durationSec: input.durationSec || 42, summary: input.summary }),
+      ),
       createdAt: now,
       updatedAt: now,
     };
@@ -840,32 +945,42 @@ export function createMotifStore(opts = {}) {
   }
 
   function updateProject(id, patch, { source = "user" } = {}) {
+    const input = patch && typeof patch === "object" && !Array.isArray(patch) ? patch : {};
     const ws = readWorkspace();
     const idx = ws.projects.findIndex((p) => p.id === id || p.folder === id);
     if (idx < 0) {
       throw Object.assign(new Error(`Project not found: ${id}`), { status: 404 });
     }
     const existing = ws.projects[idx];
-    const nextBrandId = patch.brandId !== undefined ? String(patch.brandId || "") : existing.brandId;
+    const nextBrandId = input.brandId !== undefined ? String(input.brandId || "") : existing.brandId;
     const brand = nextBrandId ? getBrand(nextBrandId) : null;
-    const nextStatus = patch.status && PROJECT_STATUSES.has(patch.status) ? patch.status : existing.status;
+    const nextStatus = input.status && PROJECT_STATUSES.has(input.status) ? input.status : existing.status;
+    const resolution =
+      typeof input.resolution === "string" && input.resolution.trim()
+        ? input.resolution.trim().slice(0, 40)
+        : existing.resolution;
     const updated = {
       ...existing,
-      name: patch.name !== undefined ? String(patch.name).trim().slice(0, 120) || existing.name : existing.name,
+      name: input.name !== undefined ? String(input.name).trim().slice(0, 120) || existing.name : existing.name,
       brandId: brand ? brand.id : nextBrandId === "" ? "" : existing.brandId,
       status: nextStatus,
       progress:
-        patch.progress !== undefined && Number.isFinite(Number(patch.progress))
-          ? Math.max(0, Math.min(100, Math.round(Number(patch.progress))))
+        input.progress !== undefined && Number.isFinite(Number(input.progress))
+          ? Math.max(0, Math.min(100, Math.round(Number(input.progress))))
           : existing.progress,
-      aspect: patch.aspect === "16:9" || patch.aspect === "9:16" || patch.aspect === "1:1" ? patch.aspect : existing.aspect,
+      aspect: input.aspect === "16:9" || input.aspect === "9:16" || input.aspect === "1:1" ? input.aspect : existing.aspect,
       durationSec:
-        patch.durationSec !== undefined && Number.isFinite(Number(patch.durationSec))
-          ? Math.max(0, Math.round(Number(patch.durationSec)))
+        input.durationSec !== undefined && Number.isFinite(Number(input.durationSec))
+          ? Math.max(0, Math.round(Number(input.durationSec)))
           : existing.durationSec,
-      summary: patch.summary !== undefined ? String(patch.summary).trim().slice(0, 400) : existing.summary,
-      notes: patch.notes !== undefined ? String(patch.notes).trim().slice(0, 2000) : existing.notes,
-      aiEdit: patch.aiEdit && typeof patch.aiEdit === "object" ? patch.aiEdit : existing.aiEdit,
+      resolution,
+      fps:
+        input.fps !== undefined && Number.isFinite(Number(input.fps))
+          ? Number(input.fps)
+          : existing.fps,
+      summary: input.summary !== undefined ? String(input.summary).trim().slice(0, 400) : existing.summary,
+      notes: input.notes !== undefined ? String(input.notes).trim().slice(0, 2000) : existing.notes,
+      aiEdit: normalizeAiEdit(input.aiEdit, existing.aiEdit),
       accentFrom: brand?.colors?.[0] || existing.accentFrom,
       updatedAt: new Date().toISOString(),
     };

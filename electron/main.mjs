@@ -65,6 +65,23 @@ async function createMainWindow(targetUrl) {
     return { action: "deny" };
   });
 
+  // Keep the app window on the local UI. Links open in the user's browser.
+  const appOrigin = new URL(targetUrl).origin;
+  const guardNavigation = (event, url) => {
+    let nextOrigin = "";
+    try {
+      nextOrigin = new URL(url).origin;
+    } catch {
+      nextOrigin = "";
+    }
+    if (nextOrigin !== appOrigin) {
+      event.preventDefault();
+      if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
+    }
+  };
+  mainWindow.webContents.on("will-navigate", guardNavigation);
+  mainWindow.webContents.on("will-redirect", guardNavigation);
+
   mainWindow.on("closed", () => {
     mainWindow = null;
   });

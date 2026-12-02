@@ -156,7 +156,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  runVideoStage: (payload: { stage: string; work: string; name?: string; mode?: VideoMode; posthogDistinctId?: string }) =>
+  runVideoStage: (payload: { stage: string; work: string; name?: string; mode?: VideoMode }) =>
     requestJson<VideoRunResult>("/api/video/edit/run", {
       method: "POST",
       body: JSON.stringify(payload),

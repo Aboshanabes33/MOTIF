@@ -98,7 +98,10 @@ function readTextIfExists(file) {
 }
 
 function backupFile(file) {
-  const backup = `${file}.motif-backup-${BACKUP_STAMP()}`;
+  const base = `${file}.motif-backup-${BACKUP_STAMP()}`;
+  let backup = base;
+  let suffix = 1;
+  while (fs.existsSync(backup)) backup = `${base}-${suffix++}`;
   fs.copyFileSync(file, backup);
   return backup;
 }
@@ -228,7 +231,10 @@ export function detectClients({ mcpScriptPath, dataDir, ...opts } = {}) {
     let configured = false;
     let upToDate = false;
     try {
-      installed = fs.existsSync(def.configPath) || fs.existsSync(path.dirname(def.configPath));
+      // Never treat a home-directory parent as proof of an install: ~/.claude.json
+      // lives directly in $HOME, so its parent always exists.
+      const marker = def.id === "claude-code" ? def.configPath : path.dirname(def.configPath);
+      installed = fs.existsSync(def.configPath) || fs.existsSync(marker);
     } catch {
       installed = false;
     }
@@ -286,7 +292,7 @@ export function installClient({ client, mcpScriptPath, dataDir, ...opts } = {}) 
     const backup = existed ? backupFile(def.configPath) : null;
     const v2 = Boolean(cfg.mcp?.servers && typeof cfg.mcp.servers === "object");
     const map = openCodeMap(cfg);
-    const already = Boolean(v2 ? map.servers?.[SERVER_KEY] : map[SERVER_KEY]);
+    const already = Boolean(map[SERVER_KEY]);
     const entry = openCodeEntry({ mcpScriptPath, dataDir, v2 });
     if (v2) map[SERVER_KEY] = entry;
     else {
