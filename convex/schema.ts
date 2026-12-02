@@ -13,4 +13,6 @@ export default defineSchema({
     planStatus: v.optional(v.union(v.literal("active"), v.literal("coming_soon"), v.literal("inactive"))),
     planChosenAt: v.optional(v.number()),
   }).index("by_token", ["tokenIdentifier"]),
+  // Webhook ids already turned into owner alerts (dedupes Whop retries).
+  notified: defineTable({ key: v.string(), at: v.number() }).index("by_key", ["key"]),
 });

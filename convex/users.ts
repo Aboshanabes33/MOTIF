@@ -1,5 +1,8 @@
 import { actionGeneric, internalMutationGeneric, makeFunctionReference, mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
+import { alertForPlanChoice, alertForSignup } from "./notifyFormat";
+
+const notifyRef = makeFunctionReference<"action", { title: string; content: string }, unknown>("notify:send");
 
 async function findUser(ctx: any, tokenIdentifier: string) {
   return ctx.db.query("users").withIndex("by_token", (q: any) => q.eq("tokenIdentifier", tokenIdentifier)).unique();
@@ -23,12 +26,14 @@ export const store = mutationGeneric({
     if (!identity) throw new Error("Not signed in");
     const existing = await findUser(ctx, identity.tokenIdentifier);
     if (existing) return existing._id;
-    return ctx.db.insert("users", {
+    const id = await ctx.db.insert("users", {
       tokenIdentifier: identity.tokenIdentifier,
       workosUserId: identity.subject,
       email: identity.email,
       name: identity.name,
     });
+    await ctx.scheduler.runAfter(0, notifyRef, alertForSignup(identity.email, identity.name));
+    return id;
   },
 });
 
@@ -45,6 +50,8 @@ export const choosePlan = mutationGeneric({
       planStatus: plan === "free" ? "active" : "coming_soon",
       planChosenAt: Date.now(),
     });
+    const alert = alertForPlanChoice(user.email, plan);
+    if (alert) await ctx.scheduler.runAfter(0, notifyRef, alert);
   },
 });
 
