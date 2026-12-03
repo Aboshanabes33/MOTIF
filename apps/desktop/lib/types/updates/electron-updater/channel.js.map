@@ -1,1 +1,0 @@
-{"version":3,"file":"channel.js","sourceRoot":"","sources":["../../../../src/updates/electron-updater/channel.ts"],"names":[],"mappings":"AAGA;;;;GAIG;AACH,MAAM,UAAU,mBAAmB,CAAC,OAAmB,EAAE,OAA6B;IACpF,OAAO,CAAC,OAAO,GAAG,OAAO,CAAA;IACzB,iDAAiD;IACjD,OAAO,CAAC,cAAc,GAAG,KAAK,CAAA;IAC9B,OAAO,CAAC,eAAe,GAAG,IAAI,CAAA;AAChC,CAAC"}

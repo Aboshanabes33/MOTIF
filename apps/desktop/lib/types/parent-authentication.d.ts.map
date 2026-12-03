@@ -1,1 +1,0 @@
-{"version":3,"file":"parent-authentication.d.ts","sourceRoot":"","sources":["../../src/parent-authentication.ts"],"names":[],"mappings":"AAEA,OAAO,KAAK,EAAE,YAAY,EAAE,MAAM,oBAAoB,CAAA;AAEtD,2EAA2E;AAC3E,qBAAa,2BAA2B;;IAItC;;;;OAIG;IACH,OAAO,CAAC,OAAO,EAAE,IAAI,CAAC,YAAY,EAAE,MAAM,CAAC,GAAG,OAAO,CAAC,IAAI,CAAC;IAe3D;;;OAGG;IACG,WAAW,IAAI,OAAO,CAAC,MAAM,CAAC;CAKrC"}

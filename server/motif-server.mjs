@@ -14,7 +14,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createMotifStore } from "./store.mjs";
-import { fetchReleasesPayload, CURRENT_RELEASE, pickUpdate } from "./releases.mjs";
+import { fetchReleasesPayload, CURRENT_RELEASE } from "./releases.mjs";
 import { captureTranscription, shutdownPostHog } from "./posthog-ai.mjs";
 import {
   DEFAULT_POSTHOG_HOST,
@@ -51,7 +51,6 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-const APP_VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")).version || CURRENT_RELEASE.version; } catch { return CURRENT_RELEASE.version; } })();
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -826,10 +825,12 @@ export async function startMotifServer(opts = {}) {
 
       if (method === "GET" && pathname === "/api/updates/check") {
         const payload = await fetchReleasesPayload({ releaseDir });
-        return sendJson(res, 200, {
-          ...pickUpdate(payload.githubReleases, { version: APP_VERSION }),
-          syncedFromGithub: Boolean(payload.syncedFromGithub),
-        });
+        const latestTag = payload.githubReleases?.find((release) => !release.prerelease)?.tag || CURRENT_RELEASE.tag;
+        const latestVersion = String(latestTag).replace(/^v/i, "");
+        const currentParts = CURRENT_RELEASE.version.split(".").map(Number);
+        const latestParts = latestVersion.split(".").map(Number);
+        const updateAvailable = latestParts.some((part, index) => part > (currentParts[index] || 0)) && !currentParts.some((part, index) => part > (latestParts[index] || 0));
+        return sendJson(res, 200, { updateAvailable, currentVersion: CURRENT_RELEASE.version, latestVersion, releaseUrl: payload.githubReleases?.[0]?.url || CURRENT_RELEASE.releaseUrl });
       }
 
       if (method === "GET" && pathname === "/api/vendor/gsap.js") {
