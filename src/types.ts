@@ -96,6 +96,7 @@ export interface WorkspacePrefs {
   projectsRoot?: string;
   lang?: Lang;
   onboardingCompleted?: boolean;
+  onboardingStep?: number;
   telemetryEnabled?: boolean;
   selectedAgent?: string;
   brands: Brand[];
@@ -187,6 +188,9 @@ export interface McpInstallResult {
   verify?: McpVerifyResult;
   clients: McpClientTarget[];
 }
+
+export interface SetupStep { id: string; label: string; required: boolean; needsConsent: boolean; status: "ready" | "pending" | "needs_consent" | "interrupted" | "failed"; missing: string; error: string; updatedAt: number | null; }
+export interface SetupStatus { ready: boolean; running: boolean; steps: SetupStep[]; }
 
 export interface McpStatusPayload {
   server: { name: string; version: string };
