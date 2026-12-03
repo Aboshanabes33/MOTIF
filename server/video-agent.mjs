@@ -479,3 +479,22 @@ export function agentBrief({ project, brand } = {}) {
 }
 
 export { SCRIPTS_DIR };
+
+/**
+ * Download the shared motion engine (about 400 MB). Call only after the user
+ * agreed. Runs the skill's own installer; UNTESTED on real Windows/macOS here.
+ */
+export function installMotionEngine({ timeoutMs = 30 * 60_000 } = {}) {
+  const scratch = path.join(resolveEditingHome(), "projects", ".setup");
+  fs.mkdirSync(scratch, { recursive: true });
+  return new Promise((resolve, reject) => {
+    let out = "";
+    const child = spawn("bash", [path.join(SKILL_DIR, "scripts", "04b_remotion.sh"), scratch, "engine"], { cwd: SKILL_DIR, stdio: ["ignore", "pipe", "pipe"] });
+    const timer = setTimeout(() => { try { child.kill(); } catch { /* ignore */ } reject(new Error("Motion engine download timed out")); }, timeoutMs);
+    const keep = (c) => { out = (out + String(c)).slice(-2000); };
+    child.stdout.on("data", keep);
+    child.stderr.on("data", keep);
+    child.on("error", (err) => { clearTimeout(timer); reject(new Error(err.code === "ENOENT" ? "Git Bash (bash) was not found, so the engine could not be installed" : String(err.message))); });
+    child.on("close", (code) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(`Engine install failed (exit ${code}): ${out.split("\n").filter(Boolean).slice(-2).join(" ")}`)); });
+  });
+}
