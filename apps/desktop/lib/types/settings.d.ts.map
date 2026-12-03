@@ -1,1 +1,0 @@
-{"version":3,"file":"settings.d.ts","sourceRoot":"","sources":["../../src/settings.ts"],"names":[],"mappings":"AAAA,uFAAuF;AACvF,OAAO,EAAuB,KAAK,wBAAwB,EAAE,MAAM,oBAAoB,CAAA;AAEvF,2FAA2F;AAC3F,MAAM,WAAW,eAAe;IAC9B,QAAQ,CAAC,OAAO,EAAE,IAAI,CAAC,wBAAwB,EAAE,0BAA0B,CAAC,CAAA;CAC7E;AAED;;;;GAIG;AACH,wBAAsB,mBAAmB,CAAC,QAAQ,EAAE,MAAM,GAAG,OAAO,CAAC,eAAe,CAAC,CAYpF"}

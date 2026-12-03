@@ -14,7 +14,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createMotifStore } from "./store.mjs";
-import { fetchReleasesPayload, CURRENT_RELEASE, pickUpdate } from "./releases.mjs";
+import { fetchReleasesPayload, CURRENT_RELEASE } from "./releases.mjs";
 import { captureTranscription, shutdownPostHog } from "./posthog-ai.mjs";
 import {
   DEFAULT_POSTHOG_HOST,
@@ -37,8 +37,6 @@ import {
   getPrompt,
 } from "../mcp/tools.mjs";
 import { detectClients, installClient, removeClient, clientDefs, verifyMcpServer } from "./mcp-install.mjs";
-import { createSetupManager } from "./setup.mjs";
-import { installMotionEngine } from "./video-agent.mjs";
 import {
   editingStatus,
   clipPlan,
@@ -53,7 +51,6 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-const APP_VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8")).version || CURRENT_RELEASE.version; } catch { return CURRENT_RELEASE.version; } })();
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -227,35 +224,6 @@ export async function startMotifServer(opts = {}) {
   });
   await initializeTelemetry(Boolean(store.readPrefs().telemetryEnabled));
   setLogTelemetryEnabled(Boolean(store.readPrefs().telemetryEnabled));
-
-  // First-run setup readiness (#182): MCP registration + motion engine, idempotent and consent-gated.
-  const setupManager = createSetupManager({
-    stateFile: path.join(store.paths.homeDir, "setup-state.json"),
-    steps: opts.setupSteps || [
-      {
-        id: "mcp",
-        label: "MOTIF connection for your AI agent",
-        check: async () => {
-          const clients = detectClients({ mcpScriptPath, dataDir: store.paths.dataDir });
-          if (!clients.some((c) => c.configured)) return { ok: false, detail: "No AI agent is connected to MOTIF yet" };
-          const verify = await verifyMcpServer({ mcpScriptPath, dataDir: store.paths.dataDir });
-          return verify.ok && verify.hasStack ? { ok: true } : { ok: false, detail: verify.error || "MOTIF tools did not respond" };
-        },
-        run: async () => {
-          const agent = store.readPrefs().selectedAgent;
-          if (!agent) throw new Error("Choose your AI agent first, then retry");
-          installClient({ client: agent, mcpScriptPath, dataDir: store.paths.dataDir });
-        },
-      },
-      {
-        id: "engine",
-        label: "Motion engine (one download, about 400 MB)",
-        needsConsent: true,
-        check: async () => (editingStatus().engine.remotionReady ? { ok: true } : { ok: false, detail: "Motion engine is not downloaded" }),
-        run: () => installMotionEngine(),
-      },
-    ],
-  });
 
   // SSE subscribers
   const sseClients = new Set();
@@ -801,16 +769,6 @@ export async function startMotifServer(opts = {}) {
         return sendJson(res, 200, { ok: true });
       }
 
-      // --- First-run setup (#182) ---
-      if (method === "GET" && pathname === "/api/setup/status") {
-        return sendJson(res, 200, await setupManager.status());
-      }
-      if (method === "POST" && pathname === "/api/setup/run") {
-        const body = await readJsonBody(req);
-        const consent = { engine: body?.consent?.engine === true };
-        return sendJson(res, 200, await setupManager.run({ consent }));
-      }
-
       // --- Video Agent (the video-edit stack is what the local agent runs on) ---
       if (method === "GET" && pathname === "/api/video/edit/status") {
         return sendJson(res, 200, editingStatus());
@@ -867,10 +825,12 @@ export async function startMotifServer(opts = {}) {
 
       if (method === "GET" && pathname === "/api/updates/check") {
         const payload = await fetchReleasesPayload({ releaseDir });
-        return sendJson(res, 200, {
-          ...pickUpdate(payload.githubReleases, { version: APP_VERSION }),
-          syncedFromGithub: Boolean(payload.syncedFromGithub),
-        });
+        const latestTag = payload.githubReleases?.find((release) => !release.prerelease)?.tag || CURRENT_RELEASE.tag;
+        const latestVersion = String(latestTag).replace(/^v/i, "");
+        const currentParts = CURRENT_RELEASE.version.split(".").map(Number);
+        const latestParts = latestVersion.split(".").map(Number);
+        const updateAvailable = latestParts.some((part, index) => part > (currentParts[index] || 0)) && !currentParts.some((part, index) => part > (latestParts[index] || 0));
+        return sendJson(res, 200, { updateAvailable, currentVersion: CURRENT_RELEASE.version, latestVersion, releaseUrl: payload.githubReleases?.[0]?.url || CURRENT_RELEASE.releaseUrl });
       }
 
       if (method === "GET" && pathname === "/api/vendor/gsap.js") {

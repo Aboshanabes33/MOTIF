@@ -1,7 +1,6 @@
 import { actionGeneric, internalMutationGeneric, makeFunctionReference, mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import { alertForPlanChoice, alertForSignup } from "./notifyFormat";
-import { isStale } from "./whopEvents";
 
 const notifyRef = makeFunctionReference<"action", { title: string; content: string }, unknown>("notify:send");
 
@@ -15,7 +14,7 @@ export const me = queryGeneric({
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
     const user = await findUser(ctx, identity.tokenIdentifier);
-    return user ? { plan: user.plan ?? null, planStatus: user.planStatus ?? null, cancelAtPeriodEnd: user.cancelAtPeriodEnd ?? false } : { plan: null, planStatus: null, cancelAtPeriodEnd: false };
+    return user ? { plan: user.plan ?? null, planStatus: user.planStatus ?? null } : { plan: null, planStatus: null };
   },
 });
 
@@ -90,27 +89,13 @@ export const deleteAccount = actionGeneric({
 });
 
 // Called by the Whop webhook (convex/http.ts). Matches the user by email.
-// Convex is the authoritative store: events older than the last applied one are ignored.
 export const applyWhop = internalMutationGeneric({
-  args: {
-    email: v.string(),
-    plan: v.optional(v.union(v.literal("free"), v.literal("monthly"), v.literal("yearly"))),
-    planStatus: v.optional(v.union(v.literal("active"), v.literal("inactive"), v.literal("past_due"))),
-    cancelAtPeriodEnd: v.optional(v.boolean()),
-    eventAt: v.number(),
-  },
-  handler: async (ctx, { email, plan, planStatus, cancelAtPeriodEnd, eventAt }) => {
+  args: { email: v.string(), plan: v.union(v.literal("free"), v.literal("monthly"), v.literal("yearly")), active: v.boolean() },
+  handler: async (ctx, { email, plan, active }) => {
     const users = await ctx.db.query("users").collect();
     const user = users.find((u: any) => (u.email || "").toLowerCase() === email.toLowerCase());
     if (!user) return false;
-    if (isStale(user.lastWhopEventAt, eventAt)) return false;
-    await ctx.db.patch(user._id, {
-      ...(plan ? { plan } : {}),
-      ...(planStatus ? { planStatus } : {}),
-      ...(cancelAtPeriodEnd !== undefined ? { cancelAtPeriodEnd } : {}),
-      lastWhopEventAt: eventAt,
-      planChosenAt: Date.now(),
-    });
+    await ctx.db.patch(user._id, active ? { plan, planStatus: "active", planChosenAt: Date.now() } : { plan: "free", planStatus: "inactive", planChosenAt: Date.now() });
     return true;
   },
 });
