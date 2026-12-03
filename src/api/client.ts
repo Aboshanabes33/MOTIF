@@ -1,4 +1,5 @@
 import type {
+  SetupStatus,
   AppInfo,
   Brand,
   FootageItem,
@@ -110,6 +111,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ tool, arguments: args }),
     }),
+  getSetupStatus: () => requestJson<SetupStatus>("/api/setup/status"),
+  runSetup: (consent: { engine?: boolean } = {}) =>
+    requestJson<SetupStatus>("/api/setup/run", { method: "POST", body: JSON.stringify({ consent }) }),
   installMcpClient: (client: string) =>
     requestJson<McpInstallResult>("/api/mcp/install", {
       method: "POST",
