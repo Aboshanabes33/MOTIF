@@ -1,0 +1,23 @@
+/** Browser plugin for durable workflow-run Conversation Nodes. */
+import { WorkflowRunPanel } from "./WorkflowRunPanel.js";
+import { en, ja, es, fr, de, ru, pt, NS, zh } from "./locales.js";
+import { workflowRunDefinition } from "./workflow-definition.js";
+/**
+ * Required services for Definition, keyed renderer, navigation, and copy. `uiSession.sessionStatus` provides the
+ * `useSessionStatus` hook the run panel renders with, so the plugin unloads and reloads with it.
+ */
+export const inject = ['uiConversation', 'uiWorkspace', 'slots', 'sessions', 'locale', 'uiSession.sessionStatus'];
+/** Register the workflow Definition, dictionary, and keyed Chat renderer. */
+export function apply(ctx) {
+    ctx.uiConversation.events.register(workflowRunDefinition);
+    ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-workflow-run: dictionaries');
+    ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
+        name: 'conversation.chat.node',
+        key: 'workflow-run',
+        locale: NS,
+        inject: () => ({
+            openSession: (target) => { ctx.uiWorkspace.openSession(target); },
+        }),
+    }, WorkflowRunPanel));
+}
+//# sourceMappingURL=index.js.map
