@@ -37,8 +37,6 @@ import {
   getPrompt,
 } from "../mcp/tools.mjs";
 import { detectClients, installClient, removeClient, clientDefs, verifyMcpServer } from "./mcp-install.mjs";
-import { createSetupManager } from "./setup.mjs";
-import { installMotionEngine } from "./video-agent.mjs";
 import {
   editingStatus,
   clipPlan,
@@ -227,35 +225,6 @@ export async function startMotifServer(opts = {}) {
   });
   await initializeTelemetry(Boolean(store.readPrefs().telemetryEnabled));
   setLogTelemetryEnabled(Boolean(store.readPrefs().telemetryEnabled));
-
-  // First-run setup readiness (#182): MCP registration + motion engine, idempotent and consent-gated.
-  const setupManager = createSetupManager({
-    stateFile: path.join(store.paths.homeDir, "setup-state.json"),
-    steps: opts.setupSteps || [
-      {
-        id: "mcp",
-        label: "MOTIF connection for your AI agent",
-        check: async () => {
-          const clients = detectClients({ mcpScriptPath, dataDir: store.paths.dataDir });
-          if (!clients.some((c) => c.configured)) return { ok: false, detail: "No AI agent is connected to MOTIF yet" };
-          const verify = await verifyMcpServer({ mcpScriptPath, dataDir: store.paths.dataDir });
-          return verify.ok && verify.hasStack ? { ok: true } : { ok: false, detail: verify.error || "MOTIF tools did not respond" };
-        },
-        run: async () => {
-          const agent = store.readPrefs().selectedAgent;
-          if (!agent) throw new Error("Choose your AI agent first, then retry");
-          installClient({ client: agent, mcpScriptPath, dataDir: store.paths.dataDir });
-        },
-      },
-      {
-        id: "engine",
-        label: "Motion engine (one download, about 400 MB)",
-        needsConsent: true,
-        check: async () => (editingStatus().engine.remotionReady ? { ok: true } : { ok: false, detail: "Motion engine is not downloaded" }),
-        run: () => installMotionEngine(),
-      },
-    ],
-  });
 
   // SSE subscribers
   const sseClients = new Set();
@@ -799,16 +768,6 @@ export async function startMotifServer(opts = {}) {
         });
         broadcast("workspace", { reason: "mcp_external", at: Date.now() });
         return sendJson(res, 200, { ok: true });
-      }
-
-      // --- First-run setup (#182) ---
-      if (method === "GET" && pathname === "/api/setup/status") {
-        return sendJson(res, 200, await setupManager.status());
-      }
-      if (method === "POST" && pathname === "/api/setup/run") {
-        const body = await readJsonBody(req);
-        const consent = { engine: body?.consent?.engine === true };
-        return sendJson(res, 200, await setupManager.run({ consent }));
       }
 
       // --- Video Agent (the video-edit stack is what the local agent runs on) ---
