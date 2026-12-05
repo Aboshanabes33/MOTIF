@@ -140,6 +140,8 @@ export function estimateDataUrlBytes(dataUrl) {
   return Math.floor((b64.length * 3) / 4);
 }
 
+export const MOTION_STYLES = Object.freeze(["calm", "fast", "cinematic", "playful"]);
+
 export function validateAndNormalizeBrand(input, existingId = null) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw Object.assign(new Error("Brand payload must be an object"), {
@@ -180,6 +182,18 @@ export function validateAndNormalizeBrand(input, existingId = null) {
     logo = trimmed;
   }
 
+  let motionStyle = "";
+  if (input.motionStyle !== undefined && input.motionStyle !== null && input.motionStyle !== "") {
+    const value = typeof input.motionStyle === "string" ? input.motionStyle.trim().toLowerCase() : "";
+    if (!MOTION_STYLES.includes(value)) {
+      throw Object.assign(new Error(`motionStyle must be one of: ${MOTION_STYLES.join(", ")}`), {
+        code: "BRAND_MOTION_INVALID",
+        status: 400,
+      });
+    }
+    motionStyle = value;
+  }
+
   const rawColors = Array.isArray(input.colors) ? input.colors : [];
   const colors = [];
   for (const c of rawColors) {
@@ -204,6 +218,7 @@ export function validateAndNormalizeBrand(input, existingId = null) {
     voice: String(input.voice ?? "").trim().slice(0, 240),
     channels: String(input.channels ?? "").trim().slice(0, 240),
     notes: String(input.notes ?? "").trim().slice(0, 2000),
+    motionStyle,
     createdAt: typeof input.createdAt === "string" && input.createdAt ? input.createdAt : now,
     updatedAt: now,
   };
@@ -213,7 +228,9 @@ export function validateAndNormalizeBrand(input, existingId = null) {
 function normalizeStoredBrand(input) {
   const storedId =
     typeof input?.id === "string" && input.id.trim() ? input.id.trim().slice(0, 64) : null;
-  const brand = validateAndNormalizeBrand(input, storedId);
+  // A stored value that is no longer valid becomes empty instead of dropping the whole Brand.
+  const safeInput = input && MOTION_STYLES.includes(input.motionStyle) ? input : { ...input, motionStyle: "" };
+  const brand = validateAndNormalizeBrand(safeInput, storedId);
   const validDate = (value) => typeof value === "string" && value && !Number.isNaN(Date.parse(value));
   return {
     ...brand,

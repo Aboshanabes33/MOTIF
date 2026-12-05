@@ -4,6 +4,8 @@ export type NavView = "today" | "brands" | "voice" | "search" | "mcp" | "release
 
 export type TodaySegment = "all" | "videos" | "footage";
 
+export type MotionStyle = "calm" | "fast" | "cinematic" | "playful";
+
 export interface Brand {
   id: string;
   name: string;
@@ -14,6 +16,7 @@ export interface Brand {
   voice: string;
   channels: string;
   notes: string;
+  motionStyle?: MotionStyle | "";
   createdAt?: string;
   updatedAt?: string;
 }
@@ -96,6 +99,9 @@ export interface WorkspacePrefs {
   projectsRoot?: string;
   lang?: Lang;
   onboardingCompleted?: boolean;
+  onboardingStep?: number;
+  onboardingPhase?: "pre" | "auth" | "post";
+  onboardingAnswers?: unknown;
   telemetryEnabled?: boolean;
   selectedAgent?: string;
   brands: Brand[];

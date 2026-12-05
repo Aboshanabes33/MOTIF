@@ -110,6 +110,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ tool, arguments: args }),
     }),
+  autofillBrand: (url: string) =>
+    requestJson<{ name: string; tagline: string; colors: string[]; logo: string; logoType: string; needsPng: boolean; notFound: string[]; sourceHost: string }>("/api/brands/autofill", {
+      method: "POST",
+      body: JSON.stringify({ url }),
+    }),
   installMcpClient: (client: string) =>
     requestJson<McpInstallResult>("/api/mcp/install", {
       method: "POST",

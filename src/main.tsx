@@ -6,9 +6,10 @@ import { App } from "./App";
 import "./posthog";
 import { TelemetryErrorBoundary } from "./telemetry";
 import { AuthGate } from "./auth/AuthGate";
+import { OnboardingGate } from "./onboarding/OnboardingGate";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <TelemetryErrorBoundary><AuthGate><App /></AuthGate></TelemetryErrorBoundary>
+    <TelemetryErrorBoundary><OnboardingGate><AuthGate><App /></AuthGate></OnboardingGate></TelemetryErrorBoundary>
   </StrictMode>,
 );

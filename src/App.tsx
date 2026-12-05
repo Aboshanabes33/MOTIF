@@ -32,7 +32,8 @@ import { McpView } from "./views/McpView";
 import { VideoAgentView } from "./views/VideoAgentView";
 import { ReleaseView } from "./views/ReleaseView";
 import { AgentConfigDrawer } from "./components/AgentConfigDrawer";
-import { OnboardingModal } from "./components/OnboardingModal";
+import { OnboardingFlow } from "./onboarding/OnboardingFlow";
+import { resolveFlow } from "./onboarding/logic";
 const AgentVideoEditor = lazy(() => import("./components/AgentVideoEditor").then((module) => ({ default: module.AgentVideoEditor })));
 import { initializeClientTelemetry, captureAppEvent } from "./telemetry";
 
@@ -123,7 +124,7 @@ export function App() {
       setActivity(ws.activity || []);
       if (ws.prefs) {
         setPrefs(ws.prefs);
-        if (ws.prefs.onboardingCompleted !== true) setShowOnboarding(true);
+        { const flow = resolveFlow(ws.prefs); if (flow.show && flow.phase === "post") setShowOnboarding(true); }
         initializeClientTelemetry(Boolean(ws.prefs.telemetryEnabled));
       }
       setMcpStatus(mcp);
@@ -587,7 +588,7 @@ export function App() {
 
       {editingVideo && <Suspense fallback={<div className="agent-editor-loading">{lang === "ar" ? "جارٍ فتح المحرر…" : "Opening editor…"}</div>}><AgentVideoEditor project={editingVideo} brand={brands.find((brand) => brand.id === editingVideo.brandId)} lang={lang} onClose={() => setEditingVideo(null)} onSave={(patch) => handleUpdateProject(editingVideo.id, patch)} /></Suspense>}
       {showSettings && <AgentConfigDrawer lang={lang} version={info?.version || "2.0.0"} status={mcpStatus} releases={releases} prefs={prefs} onPrefs={handlePrefsChange} onClose={() => setShowSettings(false)} onToast={pushToast} onAfterInvoke={refreshWorkspace} />}
-      {showOnboarding && !standaloneRelease && <OnboardingModal lang={lang} status={mcpStatus} onComplete={() => setShowOnboarding(false)} onToast={pushToast} />}
+      {showOnboarding && !standaloneRelease && <OnboardingFlow phase="post" initialStep={0} initialLang={lang} onPhaseDone={() => setShowOnboarding(false)} onToast={pushToast} />}
 
       <StatusBar
         lang={lang}
