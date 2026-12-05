@@ -341,6 +341,9 @@ export interface MotifDesktopBridge {
   close: () => Promise<void>;
   onMaximizeChange: (cb: (maximized: boolean) => void) => () => void;
   openExternal: (url: string) => Promise<void>;
+  openCheckout: (url: string) => Promise<boolean>;
+  closeCheckout: () => Promise<boolean>;
+  onCheckoutClosed: (cb: (completed: boolean) => void) => () => void;
   getAppInfo: () => Promise<{ version: string; mcpPath: string; dataDir: string; platform: string }>;
 }
 
