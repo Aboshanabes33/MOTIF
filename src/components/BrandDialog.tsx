@@ -1,6 +1,7 @@
 import { useState, useRef, type ChangeEvent, type FormEvent } from "react";
 import { Plus, Trash2, Upload, X } from "lucide-react";
-import type { Brand, Lang } from "../types";
+import type { Brand, Lang, MotionStyle } from "../types";
+import { MOTION_STYLES, motionLabel } from "../onboarding/motion";
 import { translate } from "../i18n";
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;
@@ -24,6 +25,7 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
   const [voice, setVoice] = useState(initialBrand?.voice || "");
   const [channels, setChannels] = useState(initialBrand?.channels || "");
   const [notes, setNotes] = useState(initialBrand?.notes || "");
+  const [motionStyle, setMotionStyle] = useState<MotionStyle | "">(initialBrand?.motionStyle || "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -90,6 +92,7 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
           voice: voice.trim(),
           channels: channels.trim(),
           notes: notes.trim(),
+          motionStyle,
         },
         initialBrand?.id || null,
       );
@@ -282,6 +285,14 @@ export function BrandDialog({ lang, initialBrand, onClose, onSave }: BrandDialog
               onChange={(e) => setVoice(e.target.value)}
               placeholder={translate(lang, "brands.form.voicePh")}
             />
+          </label>
+
+          <label className="field field--full">
+            <span className="field-label">{lang === "ar" ? "ستايل الحركة" : "Motion style"}</span>
+            <select className="input" value={motionStyle} onChange={(e) => setMotionStyle(e.target.value as MotionStyle | "")}>
+              <option value="">{lang === "ar" ? "غير محدد" : "Not set"}</option>
+              {MOTION_STYLES.map((m) => <option key={m} value={m}>{motionLabel(lang, m).name}</option>)}
+            </select>
           </label>
 
           <label className="field field--full">

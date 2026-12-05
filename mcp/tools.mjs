@@ -27,7 +27,7 @@ export const MCP_TOOLS = [
   {
     name: "list_brands",
     description:
-      "List all saved Brands in MOTIF (from prefs.json). Returns each brand's id, name, tagline, hex color palette, target audience, voice/tone, channels, notes, and whether a logo is uploaded.",
+      "List all saved Brands in MOTIF (from prefs.json). Returns each brand's id, name, tagline, hex color palette, target audience, voice/tone, channels, notes, motion style (calm, fast, cinematic, playful or empty), and whether a logo is uploaded.",
     inputSchema: {
       type: "object",
       properties: {
@@ -94,6 +94,7 @@ export const MCP_TOOLS = [
         voice: { type: "string", description: "Brand voice and tone guidelines." },
         channels: { type: "string", description: "Primary publishing channels (e.g. YouTube, Instagram Reels)." },
         notes: { type: "string", description: "Creative notes, typography rules, pacing, do/don't guidance." },
+        motionStyle: { type: "string", enum: ["calm", "fast", "cinematic", "playful"], description: "Optional motion style for edits: calm, fast, cinematic or playful. Leave empty if unknown." },
         logo: { type: "string", description: "Optional base64 image data URL (<= 2 MB)." },
       },
       required: ["name"],
@@ -114,6 +115,7 @@ export const MCP_TOOLS = [
         voice: { type: "string" },
         channels: { type: "string" },
         notes: { type: "string" },
+        motionStyle: { type: "string", enum: ["", "calm", "fast", "cinematic", "playful"] },
         logo: { type: "string" },
       },
       required: ["id"],

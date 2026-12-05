@@ -14,6 +14,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createMotifStore } from "./store.mjs";
+import { autofillFromSite } from "./site-autofill.mjs";
 import { fetchReleasesPayload, CURRENT_RELEASE } from "./releases.mjs";
 import { captureTranscription, shutdownPostHog } from "./posthog-ai.mjs";
 import {
@@ -485,6 +486,17 @@ export async function startMotifServer(opts = {}) {
           brand: result.brand,
           brands: store.listBrands(),
         });
+      }
+
+      // Website auto-fill: runs only when the user clicks, saves nothing, returns suggestions for review.
+      if (method === "POST" && pathname === "/api/brands/autofill") {
+        const body = await readJsonBody(req);
+        try {
+          return sendJson(res, 200, await autofillFromSite(body?.url));
+        } catch (err) {
+          const status = err?.status || 502;
+          return sendJson(res, status, { error: err?.message || "Could not read that website.", code: err?.code || "FETCH_FAILED" });
+        }
       }
 
       if (method === "POST" && pathname === "/api/brands") {

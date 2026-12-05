@@ -56,6 +56,7 @@ Each brand has:
 - `voice`
 - `channels`
 - `notes`
+- `motionStyle` (`calm`, `fast`, `cinematic`, `playful` or empty; optional, exposed in the MCP Brand tools)
 
 Brand logos must be images no larger than 2 MB. The Library UI is the entry point for creating and editing brands.
 
