@@ -4,10 +4,12 @@ import { randomUUID } from "node:crypto";
 // PostHog project tokens are public client-side keys by design; env vars override.
 export const DEFAULT_POSTHOG_PUBLIC_KEY = "phc_zkpPuDN4BW22QtrcZ9Tp6sZhcpgDkxKv3NemR3RXj2qZ";
 export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
+// Sentry DSNs are public client keys by design (they only allow sending events). Project "motif" in org "MOTIF App". SENTRY_DSN or build-config.json override it.
+export const DEFAULT_SENTRY_DSN = "https://381080450aa3490669c2eca471329567@o4512503588519936.ingest.us.sentry.io/4512503615782912";
 // Optional build-time config (untracked, git-ignored): { "sentryDsn": "..." } placed next to this file when packaging.
 let buildConfig = {};
 try { buildConfig = JSON.parse(fs.readFileSync(new URL("./build-config.json", import.meta.url), "utf8")); } catch { /* not present */ }
-export const sentryDsn = () => process.env.SENTRY_DSN || buildConfig.sentryDsn || "";
+export const sentryDsn = () => process.env.SENTRY_DSN || buildConfig.sentryDsn || DEFAULT_SENTRY_DSN;
 const MAX_DIAGNOSTICS = 80;
 const anonymousSessionId = randomUUID();
 const diagnostics = [];
