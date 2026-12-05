@@ -36,6 +36,7 @@ import {
   executeTool,
   getPrompt,
 } from "../mcp/tools.mjs";
+import { createDependencyManager } from "../agent-runtime/dependency-manager/index.mjs";
 import { detectClients, installClient, removeClient, clientDefs, verifyMcpServer } from "./mcp-install.mjs";
 import {
   editingStatus,
@@ -224,6 +225,8 @@ export async function startMotifServer(opts = {}) {
   });
   await initializeTelemetry(Boolean(store.readPrefs().telemetryEnabled));
   setLogTelemetryEnabled(Boolean(store.readPrefs().telemetryEnabled));
+
+  const depManager = createDependencyManager();
 
   // SSE subscribers
   const sseClients = new Set();
@@ -767,6 +770,17 @@ export async function startMotifServer(opts = {}) {
         });
         broadcast("workspace", { reason: "mcp_external", at: Date.now() });
         return sendJson(res, 200, { ok: true });
+      }
+
+      // --- Dependency Manager (#196) ---
+      if (method === "GET" && pathname === "/api/deps/status") {
+        const cap = urlObj.searchParams.get("capability") || "video-agent";
+        try { return sendJson(res, 200, await depManager.status(cap)); }
+        catch (e) { return sendJson(res, 400, { error: String(e?.message || e) }); }
+      }
+      if (method === "POST" && pathname === "/api/deps/ensure") {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, await depManager.ensure(String(body?.capability || "video-agent")));
       }
 
       // --- Video Agent (the video-edit stack is what the local agent runs on) ---
