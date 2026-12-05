@@ -1,0 +1,8 @@
+{
+  "id": "video-agent",
+  "version": 1,
+  "title": "Video Agent",
+  "dependencies": [
+    { "id": "ffmpeg", "required": true, "range": ">=5.0", "needs": ["ffmpeg", "ffprobe"] }
+  ]
+}
