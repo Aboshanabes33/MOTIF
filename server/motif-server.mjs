@@ -105,7 +105,7 @@ function isLoopbackHostname(value) {
  * Browser fetches from the served app (or the Vite proxy) are same-site;
  * a page on another origin is rejected before any route runs.
  */
-function requestAllowed(req) {
+export function requestAllowed(req) {
   if (!isLoopbackHostname(req.headers.host)) return false;
   const origin = req.headers.origin;
   if (origin) {
@@ -117,8 +117,24 @@ function requestAllowed(req) {
     }
   }
   const site = String(req.headers["sec-fetch-site"] || "").toLowerCase();
-  if (site && !["same-origin", "same-site", "none"].includes(site)) return false;
+  if (site && !["same-origin", "same-site", "none"].includes(site)) return isTopLevelPageNavigation(req);
   return true;
+}
+
+/**
+ * A sign-in provider (WorkOS) redirects the browser back to http://127.0.0.1:<port>/?code=...
+ * That is a cross-site top-level page load. Allow only that: GET/HEAD, a document navigation,
+ * a loopback Host, and a non-API path. Every API call and every fetch/XHR stays blocked.
+ */
+export function isTopLevelPageNavigation(req) {
+  const m = String(req.method || "GET").toUpperCase();
+  if (m !== "GET" && m !== "HEAD") return false;
+  if (String(req.headers["sec-fetch-mode"] || "").toLowerCase() !== "navigate") return false;
+  if (String(req.headers["sec-fetch-dest"] || "").toLowerCase() !== "document") return false;
+  if (req.headers.origin) return false;
+  let pathname = "";
+  try { pathname = new URL(req.url || "/", "http://127.0.0.1").pathname; } catch { return false; }
+  return !pathname.startsWith("/api/");
 }
 
 function readJsonBody(req, maxBytes = 12 * 1024 * 1024) {
