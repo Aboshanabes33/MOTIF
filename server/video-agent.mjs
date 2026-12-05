@@ -1,9 +1,9 @@
 /**
- * MOTIF Video Agent — the `video-edit` skill is the stack the local agent runs on.
+ * MOTIF Video Agent — the `video-edit` skill (agent-runtime/video-edit/) is the stack the local agent runs on.
  *
- * `video-edit/stack.json` is the machine-readable manifest the agent (and the MCP
+ * `agent-runtime/video-edit/stack.json` is the machine-readable manifest the agent (and the MCP
  * client) plans with: work folder, modes, stages, commands, validators, red lines.
- * `video-edit/SKILL.md` is the prose the agent executes; never duplicated here.
+ * `agent-runtime/video-edit/SKILL.md` is the prose the agent executes; never duplicated here.
  *
  * Three layers share this module:
  *  - the stdio MCP server (mcp/motif-mcp.mjs) exposes it to Claude/Cursor/Codex,
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(__dirname, "..");
-export const SKILL_DIR = path.join(REPO_ROOT, "video-edit");
+export const SKILL_DIR = path.join(REPO_ROOT, "agent-runtime", "video-edit");
 export const STACK_FILE = path.join(SKILL_DIR, "stack.json");
 export const SKILL_FILE = path.join(SKILL_DIR, "SKILL.md");
 const SCRIPTS_DIR = path.join(SKILL_DIR, "scripts");
@@ -102,7 +102,7 @@ export function stackBundle({ includeDocs = true } = {}) {
   };
 }
 
-/** The user's editing data home — same rule as video-edit/scripts/_paths.py and _paths.js. */
+/** The user's editing data home — same rule as agent-runtime/video-edit/scripts/_paths.py and _paths.js. */
 export function editingHome(
   env = process.env,
   platform = process.platform,

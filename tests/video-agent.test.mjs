@@ -8,6 +8,7 @@ import { startMotifServer } from "../server/motif-server.mjs";
 import { createMotifStore } from "../server/store.mjs";
 import { executeTool, MCP_TOOLS, MCP_PROMPTS, readResource, getPrompt } from "../mcp/tools.mjs";
 import {
+  SKILL_DIR as serverSkillDir,
   editingHome,
   editingStatus,
   clipPlan,
@@ -19,7 +20,7 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
-const SKILL_DIR = path.join(REPO_ROOT, "video-edit");
+const SKILL_DIR = path.join(REPO_ROOT, "agent-runtime", "video-edit");
 
 test("video-edit stack manifest is complete and every referenced file exists", () => {
   const stack = readStack();
@@ -240,4 +241,40 @@ test("editingStatus reports a clip's real artifacts from disk", () => {
     else process.env.VEB_HOME = prevVeb;
     fs.rmSync(home, { recursive: true, force: true });
   }
+});
+
+test("video-edit stack lives under agent-runtime/ and nothing depends on the old root path", () => {
+  assert.equal(SKILL_DIR, path.join(REPO_ROOT, "agent-runtime", "video-edit"));
+  assert.ok(!fs.existsSync(path.join(REPO_ROOT, "video-edit")), "old root video-edit/ must not exist");
+  for (const f of ["SKILL.md", "stack.json", "references", "styles", "scripts"]) {
+    assert.ok(fs.existsSync(path.join(SKILL_DIR, f)), `${f} missing under agent-runtime/video-edit`);
+  }
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "agent-runtime", "THIRD-PARTY-NOTICES.md")), "attribution notice missing");
+  assert.equal(path.resolve(serverSkillDir), path.resolve(SKILL_DIR));
+  assert.equal(readStack().name, "video-edit");
+});
+
+test("desktop and Windows packaging include agent-runtime/** and not the old root path", () => {
+  const yml = fs.readFileSync(path.join(REPO_ROOT, "electron-builder.yml"), "utf8");
+  const lines = yml.split(/\r?\n/).map((l) => l.trim());
+  assert.equal(lines.filter((l) => l === "- agent-runtime/**").length, 2, "asarUnpack and files must both list agent-runtime/**");
+  assert.ok(!lines.includes("- video-edit/**"), "old root pattern must be gone");
+  const py = fs.readFileSync(path.join(REPO_ROOT, "scripts", "build-win-exe.py"), "utf8");
+  assert.match(py, /\("dist-web", "server", "mcp", "agent-runtime"\)/);
+  assert.doesNotMatch(py, /"mcp", "video-edit"/);
+  // every file the Windows builder would bundle for the stack exists with the expected content
+  const root = path.join(REPO_ROOT, "agent-runtime");
+  const files = [];
+  (function walk(d) {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else files.push(path.relative(REPO_ROOT, p).split(path.sep).join("/"));
+    }
+  })(root);
+  assert.ok(files.includes("agent-runtime/video-edit/SKILL.md"));
+  assert.ok(files.includes("agent-runtime/video-edit/stack.json"));
+  assert.ok(files.some((f) => f.startsWith("agent-runtime/video-edit/references/")));
+  assert.ok(files.some((f) => f.startsWith("agent-runtime/video-edit/styles/")));
+  assert.ok(files.some((f) => f.startsWith("agent-runtime/video-edit/scripts/")));
 });

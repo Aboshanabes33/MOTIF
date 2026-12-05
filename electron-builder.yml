@@ -8,13 +8,13 @@ asar: true
 asarUnpack:
   - mcp/**
   - server/**
-  - video-edit/**
+  - agent-runtime/**
 files:
   - dist-web/**
   - electron/**
   - server/**
   - mcp/**
-  - video-edit/**
+  - agent-runtime/**
   - build/icon.ico
   - build/icon.png
   - package.json
