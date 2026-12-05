@@ -18,4 +18,5 @@ coverage/
 .env.macos
 server/build-config.json
 .agents/
-founder-ar-berfor.mp4
+.env.production
+.env.production.local
