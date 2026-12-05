@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, ipcMain, shell } from "electron";
+import { isAuthUrl, isCheckoutUrl, isCheckoutWindowNavigation, isCheckoutFinished } from "./guards.mjs";
 import { startMotifServer } from "../server/motif-server.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -74,6 +75,7 @@ async function createMainWindow(targetUrl) {
     } catch {
       nextOrigin = "";
     }
+    if (nextOrigin !== appOrigin && isAuthUrl(url)) return; // sign-in stays in this window
     if (nextOrigin !== appOrigin) {
       event.preventDefault();
       if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
@@ -87,6 +89,45 @@ async function createMainWindow(targetUrl) {
   });
 
   await mainWindow.loadURL(targetUrl);
+}
+
+let checkoutWindow = null;
+
+/** Whop checkout in its own in-app window (not an iframe, not the browser). */
+function openCheckoutWindow(url) {
+  if (!isCheckoutUrl(url)) throw new Error("Not a checkout address");
+  if (checkoutWindow && !checkoutWindow.isDestroyed()) { checkoutWindow.focus(); return; }
+  checkoutWindow = new BrowserWindow({
+    width: 560,
+    height: 820,
+    parent: mainWindow || undefined,
+    modal: Boolean(mainWindow),
+    title: "MOTIF checkout",
+    backgroundColor: "#ffffff",
+    autoHideMenuBar: true,
+    icon: getIconPath(),
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, partition: "motif-checkout" },
+  });
+  const wc = checkoutWindow.webContents;
+  wc.setWindowOpenHandler(({ url: next }) => (isCheckoutWindowNavigation(next) ? { action: "allow" } : { action: "deny" }));
+  let finished = false;
+  const finish = () => {
+    finished = true;
+    if (checkoutWindow && !checkoutWindow.isDestroyed()) checkoutWindow.close();
+  };
+  const guard = (event, next) => {
+    if (!isCheckoutWindowNavigation(next)) { event.preventDefault(); return; }
+    if (isCheckoutFinished(next)) { event.preventDefault(); finish(); } // never load the community hub
+  };
+  wc.on("will-navigate", guard);
+  wc.on("will-redirect", guard);
+  wc.on("did-navigate", (_e, next) => { if (isCheckoutFinished(next)) finish(); });
+  wc.on("did-navigate-in-page", (_e, next) => { if (isCheckoutFinished(next)) finish(); });
+  checkoutWindow.on("closed", () => {
+    checkoutWindow = null;
+    mainWindow?.webContents.send("motif:checkoutClosed", finished);
+  });
+  checkoutWindow.loadURL(url);
 }
 
 function registerIpc(mcpScriptPath, dataDir) {
@@ -116,6 +157,17 @@ function registerIpc(mcpScriptPath, dataDir) {
     if (typeof url === "string" && /^https?:\/\//i.test(url)) {
       await shell.openExternal(url);
     }
+  });
+
+  // The renderer saw the plan turn active (webhook arrived): close the checkout window.
+  ipcMain.handle("motif:closeCheckout", () => {
+    if (checkoutWindow && !checkoutWindow.isDestroyed()) checkoutWindow.close();
+    return true;
+  });
+
+  ipcMain.handle("motif:openCheckout", (_event, url) => {
+    openCheckoutWindow(String(url || ""));
+    return true;
   });
 
   ipcMain.handle("motif:appInfo", () => ({

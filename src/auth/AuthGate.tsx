@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AuthKitProvider, useAuth } from "@workos-inc/authkit-react";
 import { ConvexReactClient, ConvexProviderWithAuth, useAction, useMutation, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
@@ -95,7 +95,35 @@ function CheckoutModal({ lang, plan, onClose, onDone }: { lang: "en" | "ar"; pla
   const { user } = useAuth();
   const [paid, setPaid] = useState(false);
   const def = PLANS.find((p) => p.id === plan);
+  const desktop = typeof window !== "undefined" ? window.motifDesktop : undefined;
+  const checkoutUrl = def?.whopPlanId ? `https://${WHOP_ENVIRONMENT === "sandbox" ? "sandbox.whop.com" : "whop.com"}/checkout/${def.whopPlanId}/` : "";
+  // In the desktop app the checkout opens in its own app window. When it closes, the webhook has (or will) set the plan.
+  const meNow = useQuery(meRef, {});
+  const active = meNow?.plan === plan && meNow?.planStatus === "active";
+  // The webhook turned the plan active: the payment is done, close the checkout window and show the success state.
+  useEffect(() => {
+    if (active && desktop?.closeCheckout) { setPaid(true); desktop.closeCheckout().catch(() => {}); }
+  }, [active, desktop]);
+  const cb = useRef({ onClose, onDone });
+  cb.current = { onClose, onDone };
+  useEffect(() => {
+    if (!desktop?.openCheckout || !checkoutUrl) return undefined;
+    // Closing the window ends this step. If the payment went through, the webhook updates the plan in the app by itself.
+    const off = desktop.onCheckoutClosed((completed) => { if (completed) setPaid(true); else cb.current.onDone(); });
+    desktop.openCheckout(checkoutUrl).catch(() => cb.current.onClose());
+    return off;
+  }, [desktop, checkoutUrl]);
   if (!def?.whopPlanId) return null;
+  if (desktop?.openCheckout) {
+    return paid ? (
+      <div className="onboarding-backdrop" dir={lang === "ar" ? "rtl" : "ltr"} style={{ zIndex: 10000 }}>
+        <section className="onboarding-card glass" style={{ maxWidth: 560 }}>
+          <p role="status">{t.paymentDone}</p>
+          <button className="onboarding-skip" onClick={onDone}>{t.continueBtn}</button>
+        </section>
+      </div>
+    ) : null;
+  }
   return (
     <div className="onboarding-backdrop" dir={lang === "ar" ? "rtl" : "ltr"} style={{ zIndex: 10000 }}>
       <section className="onboarding-card glass" style={{ maxWidth: 560, maxHeight: "92vh", overflow: "auto" }}>
