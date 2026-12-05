@@ -46,7 +46,7 @@ const TXT = {
     savedTitle: "Saved on this computer", savedText: "Your Brand stays on this computer. Next you sign in, then choose a plan.", savedTextLocal: "Your Brand stays on this computer.",
     assistantTitle: "Connect your assistant", assistantText: "Choose the AI app you already use. MOTIF adds itself to its settings. You can also do this later.",
     connect: "Connect", connecting: "Connecting…", later: "Later", done: "Finish", connected: "Connected", detected: "Detected",
-    privacy: "Share anonymous usage and crash reports", off: "OFF", on: "ON", privacyNote: "On by default. You can turn it off here or later in Settings. Never sends files, paths, project names, transcripts, keys or your onboarding answers.",
+    privacy: "Share anonymous usage and crash reports", off: "OFF", on: "ON", privacyNote: "On by default. You can turn it off here or later in Settings. Includes screen recordings of how the app is used, with all text and inputs hidden. Never sends files, paths, project names, transcripts, keys or your onboarding answers.",
     noEndorse: "Logos belong to their owners and only identify the product. They do not mean the owner endorses MOTIF.",
     noBrand: "Not set", saveFail: "Could not save the Brand.", connectFail: "Could not connect.", fillFail: "Could not read that website.",
   },
@@ -72,7 +72,7 @@ const TXT = {
     savedTitle: "انحفظت على جهازك", savedText: "هويتك تبقى على جهازك. بعدها تسجّل الدخول ثم تختار باقة.", savedTextLocal: "هويتك تبقى على جهازك.",
     assistantTitle: "اربط مساعدك", assistantText: "اختر تطبيق الذكاء الاصطناعي اللي تستخدمه. يضيف MOTIF نفسه لإعداداته. تقدر تسوي هذا بعدين.",
     connect: "ربط", connecting: "جارٍ الربط…", later: "لاحقاً", done: "إنهاء", connected: "متصل", detected: "مكتشف",
-    privacy: "مشاركة بيانات استخدام وأعطال مجهولة", off: "متوقفة", on: "مفعّلة", privacyNote: "مفعّلة افتراضياً، وتقدر توقفها من هنا أو لاحقاً من الإعدادات. لا تُرسل ملفات ولا مسارات ولا أسماء مشاريع ولا نصوص ولا مفاتيح ولا إجاباتك هنا.",
+    privacy: "مشاركة بيانات استخدام وأعطال مجهولة", off: "متوقفة", on: "مفعّلة", privacyNote: "مفعّلة افتراضياً، وتقدر توقفها من هنا أو لاحقاً من الإعدادات. تشمل تسجيلات شاشة لطريقة استخدام التطبيق مع إخفاء كل النصوص والمدخلات. لا تُرسل ملفات ولا مسارات ولا أسماء مشاريع ولا نصوص ولا مفاتيح ولا إجاباتك هنا.",
     noEndorse: "الشعارات ملك أصحابها وتعرّف بالمنتج فقط. لا تعني أن صاحبها يدعم MOTIF.",
     noBrand: "غير محدد", saveFail: "تعذر حفظ الهوية.", connectFail: "تعذر الربط.", fillFail: "تعذر قراءة الموقع.",
   },
@@ -144,6 +144,7 @@ export function OnboardingFlow({ phase, initialStep, initialLang, onPhaseDone, o
   }, [phase]);
 
   const name = steps[step] as string;
+  useEffect(() => { captureAppEvent("onboarding_step_viewed", { step: name, stepNumber: step + 1, phase, language: lang }); }, [name, step, phase, lang]);
   const persist = useCallback((next: Answers, nextStep: number) => {
     api.putPrefs({ onboardingPhase: phase, onboardingStep: nextStep, onboardingAnswers: next }).catch(() => {});
   }, [phase]);

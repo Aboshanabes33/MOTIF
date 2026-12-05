@@ -60,6 +60,9 @@ export async function initializeClientTelemetry(telemetryEnabled: boolean) {
           capture_unhandled_rejections: true,
           capture_console_errors: false,
         },
+        // Session replay is on, but every text and input is masked so names, answers and paths never leave the device.
+        disable_session_recording: false,
+        session_recording: { maskAllInputs: true, maskTextSelector: "*" },
         logs: {
           serviceName: "motif-desktop-renderer",
           environment: import.meta.env.MODE,
@@ -81,6 +84,7 @@ export function captureAppEvent(
   properties: Record<string, string | number | boolean | string[]> = {},
 ) {
   if (!enabled) return;
+  if (active) { try { Sentry.addBreadcrumb({ category: "app.event", message: event, level: "info", data: properties }); } catch { /* best-effort */ } }
   if (serverOnlyAnalytics) {
     fetch("/api/telemetry/event", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ event, properties }) }).catch(() => {});
   } else if (posthogStarted) {

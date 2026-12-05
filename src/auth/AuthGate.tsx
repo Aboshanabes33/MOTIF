@@ -3,6 +3,7 @@ import { AuthKitProvider, useAuth } from "@workos-inc/authkit-react";
 import { ConvexReactClient, ConvexProviderWithAuth, useAction, useMutation, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import { WhopCheckoutEmbed } from "@whop/checkout/react";
+import { captureAppEvent } from "../telemetry";
 import { PLANS, WHOP_ENVIRONMENT, checkoutAllowed, type PlanId } from "./plans";
 
 const workosClientId = import.meta.env.VITE_WORKOS_CLIENT_ID as string | undefined;
@@ -105,6 +106,8 @@ function CheckoutModal({ lang, plan, onClose, onDone }: { lang: "en" | "ar"; pla
   useEffect(() => {
     if (active && desktop?.closeCheckout) { setPaid(true); desktop.closeCheckout().catch(() => {}); }
   }, [active, desktop]);
+  useEffect(() => { captureAppEvent("whop_checkout_opened", { plan, environment: WHOP_ENVIRONMENT }); }, [plan]);
+  useEffect(() => { if (paid) captureAppEvent("whop_payment_completed", { plan, environment: WHOP_ENVIRONMENT }); }, [paid, plan]);
   const cb = useRef({ onClose, onDone });
   cb.current = { onClose, onDone };
   useEffect(() => {
@@ -181,6 +184,7 @@ function SignedIn({ lang, children }: { lang: "en" | "ar"; children: ReactNode }
     setError("");
     try {
       await choosePlan({ plan });
+      captureAppEvent("whop_plan_selected", { plan, environment: WHOP_ENVIRONMENT });
       if (checkoutAllowed(billing, plan)) setCheckout(plan);
     } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
     setBusy(null);
@@ -300,7 +304,7 @@ function AccountPaneInner({ lang, onToast }: { lang: "en" | "ar"; onToast: (m: s
 
   const change = async (plan: PlanId) => {
     setError("");
-    try { await choosePlan({ plan }); if (checkoutAllowed(billing, plan)) setCheckout(plan); } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
+    try { await choosePlan({ plan }); captureAppEvent("whop_plan_selected", { plan, environment: WHOP_ENVIRONMENT }); if (checkoutAllowed(billing, plan)) setCheckout(plan); } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
   };
   const remove = async () => {
     setBusy(true);
