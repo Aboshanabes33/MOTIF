@@ -38,6 +38,27 @@ mac:
         - arm64
   artifactName: MOTIF-${version}-mac-${arch}.${ext}
 
+linux:
+  category: AudioVideo
+  icon: build/icon.png
+  maintainer: MOTIF <noreply@motif.invalid>
+  synopsis: Brand identity hub and video agent
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+  artifactName: MOTIF-${version}-linux-${arch}.${ext}
+deb:
+  depends:
+    - libgtk-3-0
+    - libnss3
+    - libasound2
+appImage:
+  artifactName: MOTIF-${version}-linux-${arch}.${ext}
+
 nsis:
   oneClick: false
   perMachine: false

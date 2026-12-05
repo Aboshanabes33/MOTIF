@@ -92,6 +92,7 @@ npm run dist:win       # بناء حزم Windows
 - `electron/` — غلاف تطبيق سطح المكتب.
 - `agent-runtime/video-agent/` — وكيل الفيديو الخاص بـ MOTIF (عقد، أنماط، مخطط، منفّذ).
 - `agent-runtime/dependency-manager/` — مدير الاعتماديات (FFmpeg).
+- `docs/LINUX.md` — بناء لينكس (AppImage وDEB)، غير مختبر على جهاز لينكس حقيقي.
 - `release-page/` — صفحة الهبوط والتنزيل المبسطة للمستخدمين.
 - `docs/INSTALL-MAC.md` — ملاحظات تثبيت macOS للمطورين.
 
