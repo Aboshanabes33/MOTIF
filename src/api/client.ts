@@ -7,11 +7,10 @@ import type {
   Project,
   ReleasesPayload,
   VoiceNote,
-  VideoEditStack,
-  VideoEditStatus,
-  VideoMode,
-  VideoPlan,
-  VideoRunResult,
+  VideoAgentStatus,
+  VideoCatalog,
+  VideoJobPlan,
+  VideoRunOutcome,
   WorkspacePrefs,
   WorkspaceSnapshot,
 } from "../types";
@@ -138,27 +137,11 @@ export const api = {
   getTelemetryConfig: () => requestJson<{ sentryConfigured: boolean; posthogConfigured: boolean; sentryDsn?: string; posthogPublicKey?: string; posthogHost?: string }>("/api/telemetry/config"),
   getDiagnostics: () => requestJson<Array<{ at: string; kind: string; message?: string }>>("/api/telemetry/diagnostics"),
 
-  /* Video agent — the video-edit stack */
-  getVideoStatus: () => requestJson<VideoEditStatus>("/api/video/edit/status"),
-  getVideoStack: () => requestJson<VideoEditStack>("/api/video/edit/stack"),
-  getVideoPlan: (payload: { name: string; mode?: VideoMode; frame?: string; source?: string }) =>
-    requestJson<VideoPlan & { ok: boolean }>("/api/video/edit/plan", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  setVideoMode: (payload: { work: string; mode: VideoMode }) =>
-    requestJson<{ ok: boolean; work: string; mode: VideoMode }>("/api/video/edit/mode", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  getVideoStage: (payload: { stage: string; work: string; name?: string; mode?: VideoMode }) =>
-    requestJson<{ ok: boolean; commands: string[]; checks: string[] }>("/api/video/edit/stage", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  runVideoStage: (payload: { stage: string; work: string; name?: string; mode?: VideoMode }) =>
-    requestJson<VideoRunResult>("/api/video/edit/run", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
+  /* MOTIF video agent */
+  getVideoStatus: () => requestJson<VideoAgentStatus>("/api/video/agent/status"),
+  getVideoCatalog: () => requestJson<VideoCatalog>("/api/video/agent/catalog"),
+  planVideo: (payload: { request: string; input: string; brandId?: string; style?: string }) =>
+    requestJson<VideoJobPlan>("/api/video/agent/plan", { method: "POST", body: JSON.stringify(payload) }),
+  runVideo: (payload: { request: string; input: string; brandId?: string; style?: string }) =>
+    requestJson<VideoRunOutcome>("/api/video/agent/run", { method: "POST", body: JSON.stringify(payload) }),
 };

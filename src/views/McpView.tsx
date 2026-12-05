@@ -82,12 +82,10 @@ const DEFAULT_ARGS: Record<string, string> = {
     2,
   ),
   search_workspace: JSON.stringify({ query: "Qafila" }, null, 2),
-  video_stack: JSON.stringify({ includeDocs: false }, null, 2),
-  video_stack_doc: JSON.stringify({ doc: "scenes" }, null, 2),
-  video_edit_status: "{}",
-  video_edit_plan: JSON.stringify({ name: "Launch Reel", mode: "full" }, null, 2),
-  video_edit_stage: JSON.stringify({ stage: "cut", work: "/Users/me/Documents/video-edit/projects/Launch Reel" }, null, 2),
-  video_edit_run: JSON.stringify({ stage: "cut", work: "/Users/me/Documents/video-edit/projects/Launch Reel" }, null, 2),
+  video_agent_status: "{}",
+  video_agent_catalog: "{}",
+  video_agent_plan: JSON.stringify({ request: "trim 5 to 20, make it vertical", input: "/Users/me/Videos/clip.mp4" }, null, 2),
+  video_agent_run: JSON.stringify({ request: "trim 5 to 20, make it vertical", input: "/Users/me/Videos/clip.mp4" }, null, 2),
 };
 
 export function McpView({
@@ -427,7 +425,7 @@ export function McpView({
             onClick={async () => {
               setRunning(true);
               try {
-                const res = await api.getMcpPrompt("video_stack_brief", {});
+                const res = await api.getMcpPrompt("video_agent", {});
                 setOutput(res.messages[0]?.content?.text || JSON.stringify(res, null, 2));
                 setElapsedMs(0);
               } catch (err) {

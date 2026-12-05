@@ -38,17 +38,7 @@ import {
 } from "../mcp/tools.mjs";
 import { createDependencyManager } from "../agent-runtime/dependency-manager/index.mjs";
 import { detectClients, installClient, removeClient, clientDefs, verifyMcpServer } from "./mcp-install.mjs";
-import {
-  editingStatus,
-  clipPlan,
-  stagePlan,
-  runStage,
-  agentBrief,
-  writeClipMode,
-  readStack,
-  SKILL_DIR,
-  STACK_FILE,
-} from "./video-agent.mjs";
+import { agentStatus, catalog as videoCatalog, planFromRequest, runAgentJob, normalizeJob } from "../agent-runtime/video-agent/index.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -722,7 +712,7 @@ export async function startMotifServer(opts = {}) {
         const tool = String(body.tool || "");
         const args = body.arguments && typeof body.arguments === "object" ? body.arguments : {};
         const started = Date.now();
-        const result = executeTool(store, tool, args, { source: "mcp" });
+        const result = await executeTool(store, tool, args, { source: "mcp" });
         const elapsedMs = Date.now() - started;
         lastMcpPing = new Date().toISOString();
         if (!/^(create_|update_|delete_|add_)/.test(tool)) {
@@ -783,58 +773,32 @@ export async function startMotifServer(opts = {}) {
         return sendJson(res, 200, await depManager.ensure(String(body?.capability || "video-agent")));
       }
 
-      // --- Video Agent (the video-edit stack is what the local agent runs on) ---
-      if (method === "GET" && pathname === "/api/video/edit/status") {
-        return sendJson(res, 200, editingStatus());
+      // --- MOTIF video agent ---
+      if (method === "GET" && pathname === "/api/video/agent/status") {
+        return sendJson(res, 200, await agentStatus(depManager));
       }
-
-      if (method === "GET" && pathname === "/api/video/edit/stack") {
-        return sendJson(res, 200, {
-          stack: readStack(),
-          skillDir: SKILL_DIR,
-          stackFile: STACK_FILE,
-          brief: agentBrief({}),
-        });
+      if (method === "GET" && pathname === "/api/video/agent/catalog") {
+        return sendJson(res, 200, videoCatalog());
       }
-
-      if (method === "POST" && pathname === "/api/video/edit/plan") {
+      if (method === "POST" && (pathname === "/api/video/agent/plan" || pathname === "/api/video/agent/run")) {
         const body = await readJsonBody(req);
-        return sendJson(res, 200, { ok: true, ...clipPlan(body) });
-      }
-
-      if (method === "POST" && pathname === "/api/video/edit/mode") {
-        const body = await readJsonBody(req);
-        return sendJson(res, 200, writeClipMode(body));
-      }
-
-      if (method === "POST" && pathname === "/api/video/edit/stage") {
-        const body = await readJsonBody(req);
-        return sendJson(res, 200, {
-          ok: true,
-          ...stagePlan({ stageId: body.stage, mode: body.mode || "full", work: body.work, name: body.name }),
-        });
-      }
-
-      if (method === "POST" && pathname === "/api/video/edit/run") {
-        const body = await readJsonBody(req);
-        const result = await runStage({
-          stageId: body.stage,
-          work: body.work,
-          name: body.name,
-          mode: body.mode || "full",
-        });
-        if (body.stage === "transcribe") {
-          const telemetryEnabled = Boolean(store.readPrefs().telemetryEnabled);
-          captureTranscription({
-            distinctId: analyticsSessionId,
-            work: body.work,
-            result,
-            telemetryEnabled,
-          });
+        const brand = body.brandId ? store.getBrand(body.brandId) : null;
+        let job = body.job;
+        let plan = null;
+        if (!job) {
+          plan = planFromRequest(body.request, { input: String(body.input || ""), brand, style: body.style, output: body.output });
+          job = plan.job;
+        } else if (brand && !job.brand) {
+          job = { ...job, brand };
         }
-        logVideoStageCompleted({ stage: body.stage, result });
-        broadcast("video", { stage: body.stage, gate: result.gate, at: Date.now() });
-        return sendJson(res, 200, { ok: result.gate === "ok", ...result });
+        if (pathname.endsWith("/plan")) {
+          return sendJson(res, 200, { ok: plan ? plan.ok : true, understood: plan?.understood || [], notes: plan?.notes || [], job });
+        }
+        if (plan && !plan.ok) return sendJson(res, 200, { ok: false, understood: plan.understood, notes: plan.notes });
+        try { normalizeJob(job); } catch (err) { return sendJson(res, 400, { ok: false, error: String(err.message) }); }
+        const result = await runAgentJob(job, { deps: depManager });
+        broadcast("video", { output: result.result?.output, at: Date.now() });
+        return sendJson(res, 200, result);
       }
 
       if (method === "GET" && pathname === "/api/updates/check") {

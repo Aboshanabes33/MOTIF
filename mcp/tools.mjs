@@ -3,18 +3,10 @@
  * Shared between stdio MCP server (mcp/motif-mcp.mjs) and HTTP inspector (/api/mcp/*).
  */
 
-import {
-  editingStatus,
-  clipPlan,
-  stagePlan,
-  runStage,
-  agentBrief,
-  readStack,
-  readSkill,
-  readStackDoc,
-  stackDocs,
-  stackBundle,
-} from "../server/video-agent.mjs";
+import { catalog as videoCatalog, agentStatus, planFromRequest, runAgentJob, listOutputs, normalizeJob } from "../agent-runtime/video-agent/index.mjs";
+import { createDependencyManager } from "../agent-runtime/dependency-manager/index.mjs";
+
+const videoDeps = createDependencyManager();
 
 export const MCP_SERVER_INFO = {
   name: "motif",
@@ -281,91 +273,48 @@ export const MCP_TOOLS = [
     },
   },
   {
-    name: "video_edit_status",
+    name: "video_agent_status",
     description:
-      "The MOTIF video agent stack (video-edit skill): readiness of the editing home, saved identity (colors/font/style), motion engine, and every clip folder with what each one already has (source, cut, caps, scenes, render, srt). Call this first for any video-editing request.",
+      "MOTIF video agent: whether the video tools (FFmpeg) are ready on this computer, where results are saved, and the latest results. Call this first for any video-editing request.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "video_agent_catalog",
+    description:
+      "The workflows the MOTIF video agent can run (trim, reframe, text, loudness, fade, speed), the aspect ratios, and the style catalog with every editable parameter and its range.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "video_agent_plan",
+    description:
+      "Turn a plain-language request into a validated edit job without running it. Returns the steps, what was understood, and notes. Pass a brand id to use its colors and name.",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: {
+        request: { type: "string", description: "What to do, e.g. trim 5 to 20, make it vertical, add a title \"Launch day\", even out the sound." },
+        input: { type: "string", description: "Absolute path of the source video." },
+        brand: { type: "string", description: "Brand id or name (optional)." },
+        style: { type: "string", description: "Style id from video_agent_catalog (optional)." },
+        output: { type: "string", description: "Result file name without folder (optional)." },
+      },
+      required: ["request", "input"],
       additionalProperties: false,
     },
   },
   {
-    name: "video_edit_plan",
+    name: "video_agent_run",
     description:
-      "Ordered pipeline for one clip from the video-edit stack: stages, the exact commands to run (with the real work folder), the validators, and the doc to read per stage. Modes: quick (cut+captions), light (+zoom+sfx), full (+scenes).",
+      "Run an edit job. Pass either a request (planned for you) or an explicit job { input, steps, style, styleParams, brand, output }. Makes sure FFmpeg is available first (pinned, checksummed download into a user folder, no admin rights), renders, then checks the result with ffprobe. Returns the output path and the checks.",
     inputSchema: {
       type: "object",
       properties: {
-        name: { type: "string", description: "Clip name — becomes ~/Documents/video-edit/projects/<name>." },
-        mode: { type: "string", enum: ["quick", "light", "full"], description: "Editing depth. Default full." },
-        frame: { type: "string", enum: ["tall", "wide", "square"], description: "Output frame. Default tall (9:16)." },
-        source: { type: "string", description: "Optional source video path to copy into the work folder." },
+        request: { type: "string" },
+        input: { type: "string" },
+        brand: { type: "string" },
+        style: { type: "string" },
+        output: { type: "string" },
+        job: { type: "object", description: "Explicit job, see video_agent_catalog." },
       },
-      required: ["name"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "video_edit_stage",
-    description:
-      "Commands and validators for one pipeline stage (setup, start, source, cut, transcribe, captions, script_review, cutzoom, scenes, sfx, render, master, srt, verify, deliver, ledger_board, studio), filled with the clip's real work folder.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        stage: {
-          type: "string",
-          description: "Stage id, e.g. cut, transcribe, captions, scenes, sfx, render, verify.",
-        },
-        work: { type: "string", description: "Absolute work folder (…/projects/<name>)." },
-        name: { type: "string", description: "Optional clip name for delivery/ledger commands." },
-        mode: { type: "string", enum: ["quick", "light", "full"] },
-      },
-      required: ["stage", "work"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "video_stack",
-    description:
-      "The whole video-edit stack the local agent runs on, served from inside MOTIF: the manifest (modes, 17 stages with commands/validators, frames, styles, red lines), SKILL.md, and every reference/style doc. Call this with includeDocs=false first, then video_stack_doc for the doc a stage needs.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        includeDocs: {
-          type: "boolean",
-          description: "Include the full text of every reference/style doc (larger payload). Default false = manifest + SKILL.md + the doc index.",
-        },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "video_stack_doc",
-    description:
-      "Read one doc from the stack: SKILL.md, or a reference/style id from the manifest (onboarding, rules, scenes, sfx, generated-images, light-engine, ideas, simple, collage).",
-    inputSchema: {
-      type: "object",
-      properties: {
-        doc: { type: "string", description: "Doc id or relative path, e.g. rules, scenes, simple, styles/collage/STYLE.md." },
-      },
-      required: ["doc"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "video_edit_run",
-    description:
-      "Run one gated editing step in the clip's work folder and return its full output and exit status (setup/cut/transcribe/captions/cut-zoom/sfx/audit/preflight). Exit 3 from an auditor means the pipeline is refused — fix before rendering.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        stage: { type: "string", enum: ["setup", "cut", "transcribe", "captions", "cutzoom", "sfx", "render"] },
-        work: { type: "string", description: "Absolute work folder (…/projects/<name>)." },
-        name: { type: "string" },
-        mode: { type: "string", enum: ["quick", "light", "full"] },
-      },
-      required: ["stage", "work"],
       additionalProperties: false,
     },
   },
@@ -394,19 +343,10 @@ export const MCP_PROMPTS = [
     arguments: [],
   },
   {
-    name: "video_stack_brief",
-    description:
-      "Give any agent the stack itself: the manifest summary, the stage order per mode, the command list, the validators, the red lines and where each doc lives — then the agent calls video_stack_doc for details.",
-    arguments: [{ name: "mode", description: "quick | light | full (default full)", required: false }],
-  },
-  {
     name: "video_agent",
     description:
-      "Hand the agent the video-edit stack brief: the pipeline, the clip's current state, the active brand, and the red lines. Run before editing any clip.",
-    arguments: [
-      { name: "project", description: "Clip folder name from video_edit_status", required: false },
-      { name: "brand", description: "Brand id or name for the identity", required: false },
-    ],
+      "Brief for the MOTIF video agent: what it can do, the active brand, and the rules. Run before editing a video.",
+    arguments: [{ name: "brand", description: "Brand id or name for colors and name", required: false }],
   },
 ];
 
@@ -452,41 +392,17 @@ export function listResources(store) {
       mimeType: "application/json",
     },
     {
-      uri: "motif://video/stack",
-      name: "Video Agent Stack (video-edit)",
-      description:
-        "The stack the local MOTIF agent runs on: modes, stages, commands, validators, red lines and where identity/projects/engine live.",
+      uri: "motif://video/catalog",
+      name: "Video Agent Catalog",
+      description: "Workflows, aspect ratios and the style catalog with editable parameters.",
       mimeType: "application/json",
     },
     {
-      uri: "motif://video/projects",
-      name: "Video Editing Clips",
-      description: "Every clip folder in the editing home with its real on-disk artifacts.",
+      uri: "motif://video/outputs",
+      name: "Video Agent Results",
+      description: "Recent videos the MOTIF video agent has produced.",
       mimeType: "application/json",
     },
-    {
-      uri: "motif://video/skill",
-      name: "Video Stack — SKILL.md",
-      description:
-        "The full instruction set the local agent executes, exactly as shipped in video-edit/SKILL.md.",
-      mimeType: "text/markdown",
-    },
-    {
-      uri: "motif://video/bundle",
-      name: "Video Stack — full bundle",
-      description:
-        "Everything at once: manifest + SKILL.md + every reference/style doc, so an agent can carry the whole stack in one read.",
-      mimeType: "application/json",
-    },
-    ...stackDocs().map((doc) => ({
-      uri: `motif://video/docs/${doc.id}`,
-      name: `Video Stack — ${doc.id}`,
-      description:
-        doc.kind === "style"
-          ? `Style doc listed by the stack manifest: ${doc.path}`
-          : `Reference the stack manifest points at: ${doc.path}`,
-      mimeType: "text/markdown",
-    })),
   ];
   for (const b of brands) {
     base.push({
@@ -567,36 +483,11 @@ export function readResource(store, uri) {
       text: JSON.stringify(store.listVoiceNotes(), null, 2),
     };
   }
-  if (uri === "motif://video/stack") {
-    const stack = readStack();
-    const status = editingStatus();
-    return {
-      uri,
-      mimeType: "application/json",
-      text: JSON.stringify({ stack, home: status.home, engine: status.engine, identityReady: status.profileReady }, null, 2),
-    };
+  if (uri === "motif://video/catalog") {
+    return { uri, mimeType: "application/json", text: JSON.stringify(videoCatalog(), null, 2) };
   }
-  if (uri === "motif://video/projects") {
-    const status = editingStatus();
-    return {
-      uri,
-      mimeType: "application/json",
-      text: JSON.stringify({ home: status.home, projects: status.projects }, null, 2),
-    };
-  }
-  if (uri === "motif://video/skill") {
-    return { uri, mimeType: "text/markdown", text: readSkill() };
-  }
-  if (uri === "motif://video/bundle") {
-    return {
-      uri,
-      mimeType: "application/json",
-      text: JSON.stringify(stackBundle({ includeDocs: true }), null, 2),
-    };
-  }
-  if (uri.startsWith("motif://video/docs/")) {
-    const doc = readStackDoc(uri.slice("motif://video/docs/".length));
-    return { uri, mimeType: "text/markdown", text: doc.text };
+  if (uri === "motif://video/outputs") {
+    return { uri, mimeType: "application/json", text: JSON.stringify({ outputs: listOutputs() }, null, 2) };
   }
   throw Object.assign(new Error(`Unknown resource URI: ${uri}`), { code: -32002 });
 }
@@ -640,64 +531,17 @@ export function getPrompt(store, name, args = {}) {
     };
   }
 
-  if (name === "video_stack_brief") {
-    const stack = readStack();
-    const mode = stack.modes[args.mode] ? args.mode : "full";
-    const stageLines = stack.stages
-      .map((st) => {
-        const on = stack.modes[mode].stages.includes(st.id) ? "✓" : " ";
-        return `${on} ${String(st.n).padStart(2, "0")} ${st.id} — ${st.title.en} — doc: ${st.doc}`;
-      })
-      .join("\n");
-    const docIndex = stackDocs()
-      .map((d) => `- ${d.id} (${d.kind}) → ${d.path}`)
-      .join("\n");
-    return {
-      description: `video-edit stack brief (${mode})`,
-      messages: [
-        {
-          role: "user",
-          content: {
-            type: "text",
-            text: [
-              `MOTIF ships its video agent stack over MCP. Stack "${stack.name}" v${stack.version}; entrypoint ${stack.entrypoint} (read it with video_stack_doc({doc:"SKILL.md"}) or resource motif://video/skill).`,
-              `Mode: ${mode} — ${stack.modes[mode].stages.length} stages.`,
-              "",
-              "Stages (✓ = in this mode):",
-              stageLines,
-              "",
-              "Docs (read the one your stage names, before running it):",
-              docIndex,
-              "",
-              "Red lines:",
-              ...stack.redLines.map((r) => `- ${r.en}`),
-              "",
-              "Tools: video_edit_status → video_edit_plan → video_edit_stage → video_edit_run (gated, exit 3 = refused). The skill folder is read-only; user data lives in the editing home.",
-            ].join("\n"),
-          },
-        },
-      ],
-    };
-  }
-
   if (name === "video_agent") {
-    const status = editingStatus();
-    const project = args.project
-      ? status.projects.find((p) => p.name === args.project || p.dir === args.project) || null
-      : status.projects[0] || null;
     const brand = args.brand ? store.getBrand(args.brand) : null;
-    return {
-      description: `Video agent brief${project ? ` — ${project.name}` : ""}`,
-      messages: [
-        {
-          role: "user",
-          content: {
-            type: "text",
-            text: agentBrief({ project, brand }),
-          },
-        },
-      ],
-    };
+    const lines = [
+      "You are the assistant inside MOTIF. Edit videos with the MOTIF video agent tools only.",
+      "Order: video_agent_status, then video_agent_plan (check what was understood), then video_agent_run.",
+      "Workflows: " + videoCatalog().workflows.map((w) => w.id).join(", ") + ". Styles: " + videoCatalog().styles.map((x) => x.id).join(", ") + " (parameters are editable, see video_agent_catalog).",
+      "Results are new files in the MOTIF video folder. The source file is never changed.",
+      "If a run reports a failed check, tell the user which check failed. Do not claim success.",
+      brand ? `Active brand: ${brand.name}. Colors: ${(brand.colors || []).join(", ") || "none set"}.` : "No brand selected. Pass brand to video_agent_plan to use brand colors.",
+    ];
+    return { description: "MOTIF video agent brief", messages: [{ role: "user", content: { type: "text", text: lines.join("\n") } }] };
   }
 
   throw Object.assign(new Error(`Unknown prompt: ${name}`), { code: -32602 });
@@ -844,56 +688,30 @@ export function executeTool(store, name, args = {}, { source = "mcp" } = {}) {
       };
     }
 
-    case "video_stack": {
-      const includeDocs = Boolean(safeArgs.includeDocs);
-      const bundle = stackBundle({ includeDocs });
-      return {
-        ok: true,
-        stack: bundle.stack,
-        skillDir: bundle.skillDir,
-        entrypoint: bundle.entrypoint,
-        docs: bundle.docs.map((d) => ({
-          id: d.id,
-          kind: d.kind,
-          path: d.path,
-          title: d.title,
-          chars: d.chars,
-          text: d.text,
-        })),
-        use: "video_stack_doc({ doc }) for one doc, video_edit_status for readiness, video_edit_plan for the ordered stages of a clip.",
-      };
+    case "video_agent_status":
+      return agentStatus(videoDeps);
+
+    case "video_agent_catalog":
+      return { ok: true, ...videoCatalog() };
+
+    case "video_agent_plan": {
+      const brand = safeArgs.brand ? store.getBrand(safeArgs.brand) : null;
+      const plan = planFromRequest(safeArgs.request, { input: String(safeArgs.input || ""), brand, style: safeArgs.style, output: safeArgs.output });
+      return { ok: plan.ok, understood: plan.understood, notes: plan.notes, job: plan.job };
     }
 
-    case "video_stack_doc": {
-      const doc = readStackDoc(safeArgs.doc);
-      return { ok: true, doc: { id: doc.id, kind: doc.kind, path: doc.path, title: doc.title }, text: doc.text };
-    }
-
-    case "video_edit_status": {
-      return editingStatus();
-    }
-
-    case "video_edit_plan": {
-      const plan = clipPlan({
-        name: String(safeArgs.name || "").trim(),
-        mode: safeArgs.mode || "full",
-        frame: safeArgs.frame || "tall",
-        source: safeArgs.source || undefined,
-      });
-      return { ok: true, ...plan, brief: agentBrief({}) };
-    }
-
-    case "video_edit_stage": {
-      return { ok: true, ...stagePlan({ stageId: safeArgs.stage, mode: safeArgs.mode || "full", work: safeArgs.work, name: safeArgs.name }) };
-    }
-
-    case "video_edit_run": {
-      return runStage({
-        stageId: safeArgs.stage,
-        work: safeArgs.work,
-        name: safeArgs.name,
-        mode: safeArgs.mode || "full",
-      });
+    case "video_agent_run": {
+      const brand = safeArgs.brand ? store.getBrand(safeArgs.brand) : null;
+      let job = safeArgs.job;
+      if (!job) {
+        const plan = planFromRequest(safeArgs.request, { input: String(safeArgs.input || ""), brand, style: safeArgs.style, output: safeArgs.output });
+        if (!plan.ok) return { ok: false, understood: plan.understood, notes: plan.notes };
+        job = plan.job;
+      } else if (brand && !job.brand) {
+        job = { ...job, brand };
+      }
+      normalizeJob(job);
+      return runAgentJob(job, { deps: videoDeps });
     }
 
     default:

@@ -144,49 +144,24 @@ test("agent config paths follow each OS convention", () => {
   assert.equal(mac.find((d) => d.id === "codex").kind, "toml");
 });
 
-test("the stack itself is served over MCP: manifest, SKILL.md, every doc, and a brief prompt", () => {
+test("the video agent is served over MCP: tools, resources and a brief prompt", () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "motif-stack-mcp-"));
   const store = createMotifStore({ dataDir, cleanInit: true });
   try {
     const names = MCP_TOOLS.map((t) => t.name);
-    assert.ok(names.includes("video_stack"));
-    assert.ok(names.includes("video_stack_doc"));
-    assert.ok(MCP_PROMPTS.some((p) => p.name === "video_stack_brief"));
-
-    const stack = executeTool(store, "video_stack", {});
-    assert.equal(stack.stack.name, "video-edit");
-    assert.ok(stack.stack.stages.length >= 16);
-    assert.match(stack.entrypoint.text, /stack/i);
-    assert.ok(stack.docs.length >= 9, "manifest references + styles are indexed");
-    assert.ok(stack.docs.every((d) => d.chars > 0));
-
-    const rules = executeTool(store, "video_stack_doc", { doc: "rules" });
-    assert.match(rules.text, /./);
-    assert.equal(rules.doc.kind, "reference");
-
-    const skill = executeTool(store, "video_stack_doc", { doc: "SKILL.md" });
-    assert.equal(skill.doc.kind, "skill");
-    assert.ok(skill.text.includes("stack.json"));
-
+    for (const n of ["video_agent_status", "video_agent_catalog", "video_agent_plan", "video_agent_run"]) assert.ok(names.includes(n), n);
+    assert.ok(!names.some((n) => /^video_(stack|edit)/.test(n)));
+    assert.ok(MCP_PROMPTS.some((p) => p.name === "video_agent"));
+    const cat = executeTool(store, "video_agent_catalog", {});
+    assert.ok(cat.styles.length >= 3);
+    const plan = executeTool(store, "video_agent_plan", { request: "trim 2 to 8, make it square", input: "/x/a.mp4" });
+    assert.equal(plan.ok, true);
+    assert.deepEqual(plan.job.steps.map((s) => s.workflow), ["trim", "reframe"]);
     const uris = listResources(store).map((r) => r.uri);
-    for (const uri of ["motif://video/skill", "motif://video/bundle", "motif://video/docs/rules", "motif://video/docs/simple"]) {
-      assert.ok(uris.includes(uri), `missing resource ${uri}`);
-    }
-    const skillRes = readResource(store, "motif://video/skill");
-    assert.equal(skillRes.mimeType, "text/markdown");
-    assert.ok(skillRes.text.length > 1000);
-    const bundle = JSON.parse(readResource(store, "motif://video/bundle").text);
-    assert.equal(bundle.stack.name, "video-edit");
-    assert.ok(bundle.docs.length >= 9);
-
-    const brief = getPrompt(store, "video_stack_brief", { mode: "quick" });
-    const text = brief.messages[0].content.text;
-    assert.match(text, /quick/);
-    assert.match(text, /Red lines/);
-    assert.match(text, /video_stack_doc/);
-
-    // Unknown docs are refused, not guessed.
-    assert.throws(() => executeTool(store, "video_stack_doc", { doc: "../../etc/passwd" }), /Unknown stack doc/);
+    for (const uri of ["motif://video/catalog", "motif://video/outputs"]) assert.ok(uris.includes(uri), uri);
+    assert.ok(JSON.parse(readResource(store, "motif://video/catalog").text).workflows.length === 6);
+    const text = getPrompt(store, "video_agent", {}).messages[0].content.text;
+    assert.match(text, /video_agent_plan/);
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
@@ -197,7 +172,7 @@ test("verify boots the stdio server the way an agent will and confirms the stack
   const result = await verifyMcpServer({ mcpScriptPath: MCP_SCRIPT, dataDir });
   assert.equal(result.ok, true, result.error);
   assert.equal(result.serverInfo.name, "motif");
-  assert.ok(result.toolCount >= 22);
+  assert.ok(result.toolCount >= 20);
   assert.equal(result.hasStack, true);
 
   const missing = await verifyMcpServer({ mcpScriptPath: path.join(dataDir, "nope.mjs") });
@@ -213,7 +188,7 @@ test("HTTP /api/mcp/install|uninstall|prompt drive the one-click connect flow", 
     const status = await fetch(`${srv.url}/api/mcp/status`).then((r) => r.json());
     assert.ok(Array.isArray(status.clients));
     assert.ok(status.clients.some((c) => c.id === "claude-desktop"));
-    assert.ok(status.resources.some((r) => r.uri === "motif://video/skill"));
+    assert.ok(status.resources.some((r) => r.uri === "motif://video/catalog"));
 
     const install = await fetch(`${srv.url}/api/mcp/install`, {
       method: "POST",
@@ -231,9 +206,9 @@ test("HTTP /api/mcp/install|uninstall|prompt drive the one-click connect flow", 
     const prompt = await fetch(`${srv.url}/api/mcp/prompt`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: "video_stack_brief", arguments: { mode: "light" } }),
+      body: JSON.stringify({ name: "video_agent", arguments: {} }),
     }).then((r) => r.json());
-    assert.match(prompt.messages[0].content.text, /light/);
+    assert.match(prompt.messages[0].content.text, /video_agent_run/);
 
     const uninstall = await fetch(`${srv.url}/api/mcp/uninstall`, {
       method: "POST",

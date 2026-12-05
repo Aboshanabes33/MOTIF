@@ -441,7 +441,7 @@ export function verifyMcpServer({ mcpScriptPath, dataDir, timeoutMs = 8000 } = {
             ok: true,
             serverInfo: { name: "motif" },
             toolCount: tools.length,
-            hasStack: tools.includes("video_stack") && tools.includes("video_edit_status"),
+            hasStack: tools.includes("video_agent_run") && tools.includes("video_agent_status"),
           });
         }
       }

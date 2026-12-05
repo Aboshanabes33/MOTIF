@@ -533,7 +533,7 @@ function makeStarterData() {
       source: "mcp",
       type: "mcp_ready",
       title: "MCP Server ready for AI agents",
-      detail: "22 tools & 18 resources registered (Brands, Projects, Footage, Voice Notes, Video Agent stack)",
+      detail: "20 tools & resources registered (Brands, Projects, Footage, Voice Notes, Video Agent stack)",
       timestamp: iso(18),
     },
     {
