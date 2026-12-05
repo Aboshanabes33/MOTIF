@@ -3,7 +3,7 @@ import { AuthKitProvider, useAuth } from "@workos-inc/authkit-react";
 import { ConvexReactClient, ConvexProviderWithAuth, useAction, useMutation, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import { WhopCheckoutEmbed } from "@whop/checkout/react";
-import { PLANS, WHOP_ENVIRONMENT, type PlanId } from "./plans";
+import { PLANS, WHOP_ENVIRONMENT, checkoutAllowed, type PlanId } from "./plans";
 
 const workosClientId = import.meta.env.VITE_WORKOS_CLIENT_ID as string | undefined;
 const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
@@ -11,6 +11,7 @@ const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
 export const isAuthConfigured = Boolean(workosClientId && convexUrl);
 
 const meRef = makeFunctionReference<"query", Record<string, never>, { plan: PlanId | null; planStatus: string | null } | null>("users:me");
+const billingConfigRef = makeFunctionReference<"query", Record<string, never>, { ok: boolean; env?: string; plans?: { monthly: string; yearly: string }; reason?: string }>("billing:config");
 const storeRef = makeFunctionReference<"mutation", Record<string, never>, unknown>("users:store");
 const deleteAccountRef = makeFunctionReference<"action", Record<string, never>, { workosDeleted: boolean }>("users:deleteAccount");
 const choosePlanRef = makeFunctionReference<"mutation", { plan: PlanId }, null>("users:choosePlan");
@@ -163,6 +164,7 @@ function SignedIn({ lang, children }: { lang: "en" | "ar"; children: ReactNode }
   const t = T[lang];
   const { signOut } = useAuth();
   const me = useQuery(meRef, {});
+  const billing = useQuery(billingConfigRef, {});
   const store = useMutation(storeRef);
   const choosePlan = useMutation(choosePlanRef);
   const [busy, setBusy] = useState<PlanId | null>(null);
@@ -179,7 +181,7 @@ function SignedIn({ lang, children }: { lang: "en" | "ar"; children: ReactNode }
     setError("");
     try {
       await choosePlan({ plan });
-      if (PLANS.find((p) => p.id === plan)?.whopPlanId) setCheckout(plan);
+      if (checkoutAllowed(billing, plan)) setCheckout(plan);
     } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
     setBusy(null);
   };
@@ -288,6 +290,7 @@ function AccountPaneInner({ lang, onToast }: { lang: "en" | "ar"; onToast: (m: s
   const t = T[lang];
   const { user, signOut } = useAuth();
   const me = useQuery(meRef, {});
+  const billing = useQuery(billingConfigRef, {});
   const choosePlan = useMutation(choosePlanRef);
   const deleteAccount = useAction(deleteAccountRef);
   const [confirm, setConfirm] = useState("");
@@ -297,7 +300,7 @@ function AccountPaneInner({ lang, onToast }: { lang: "en" | "ar"; onToast: (m: s
 
   const change = async (plan: PlanId) => {
     setError("");
-    try { await choosePlan({ plan }); if (PLANS.find((p) => p.id === plan)?.whopPlanId) setCheckout(plan); } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
+    try { await choosePlan({ plan }); if (checkoutAllowed(billing, plan)) setCheckout(plan); } catch (err) { setError(err instanceof Error ? err.message : "Error"); }
   };
   const remove = async () => {
     setBusy(true);
