@@ -144,6 +144,7 @@ export function OnboardingFlow({ phase, initialStep, initialLang, onPhaseDone, o
   }, [phase]);
 
   const name = steps[step] as string;
+  useEffect(() => { captureAppEvent("onboarding_step_viewed", { step: name, stepNumber: step + 1, phase, language: lang }); }, [name, step, phase, lang]);
   const persist = useCallback((next: Answers, nextStep: number) => {
     api.putPrefs({ onboardingPhase: phase, onboardingStep: nextStep, onboardingAnswers: next }).catch(() => {});
   }, [phase]);
