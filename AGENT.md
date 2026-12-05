@@ -13,17 +13,23 @@ MOTIF is a proprietary, local-first desktop studio application built with React 
 - Preserve existing keyboard, dialog, focus, RTL and breakpoint behavior.
 - Make compact, focused changes; do not reformat unrelated generated or minified files.
 
-## Video agent stack (`video-edit/`)
+## Where things live
+
+- `agent-runtime/` — MOTIF runtime capabilities: agent resources that ship inside the app and are read-only at runtime. Today it holds `agent-runtime/video-edit/`, an imported third-party stack (see `agent-runtime/THIRD-PARTY-NOTICES.md`; do not treat it as MOTIF-authored).
+- `.agents/skills/` — repository/development skills for coding agents who work on this repo. Do not put runtime capabilities there.
+- External editing home — user-generated editing data (`VEB_HOME` → `~/Documents/video-edit`, or `C:\EditStudio` on risky Windows paths). It never lives inside the repository or `agent-runtime/`.
+
+## Video agent stack (`agent-runtime/video-edit/`)
 
 The local video-editing agent runs on exactly one stack, and this folder is it:
 
-- `video-edit/SKILL.md` — the instruction set the agent executes (read it before touching a clip).
-- `video-edit/stack.json` — the machine-readable manifest: data home, modes (`quick` · `light` · `full`), 17 stages with the exact commands and validators, frames, styles, references, exit codes and red lines. Keep it in sync with `SKILL.md`; never duplicate the prose.
-- `video-edit/references/` + `video-edit/styles/` — the docs each stage reads; `video-edit/scripts/` — the only tools the pipeline runs (ffmpeg, faster-whisper/mlx-whisper, face guard, Remotion template).
+- `agent-runtime/video-edit/SKILL.md` — the instruction set the agent executes (read it before touching a clip).
+- `agent-runtime/video-edit/stack.json` — the machine-readable manifest: data home, modes (`quick` · `light` · `full`), 17 stages with the exact commands and validators, frames, styles, references, exit codes and red lines. Keep it in sync with `SKILL.md`; never duplicate the prose.
+- `agent-runtime/video-edit/references/` + `agent-runtime/video-edit/styles/` — the docs each stage reads; `agent-runtime/video-edit/scripts/` — the only tools the pipeline runs (ffmpeg, faster-whisper/mlx-whisper, face guard, Remotion template).
 - `server/video-agent.mjs` — reads the manifest, resolves the editing home (`VEB_HOME` → `~/Documents/video-edit`, or `C:\EditStudio` on risky Windows paths), lists clips with their real artifacts, builds stage plans, and runs whitelisted steps with the `exit 3 = refused` gate.
 - Exposed as MCP tools `video_stack`, `video_stack_doc`, `video_edit_status|plan|stage|run`, resources `motif://video/{stack,skill,bundle,projects,docs/*}`, prompts `video_agent` and `video_stack_brief`, HTTP `/api/video/edit/*`, and the **Video Agent** view (`5`).
 
-The stack is served *inside* MCP — not duplicated in code. `server/video-agent.mjs` reads the manifest and returns `SKILL.md`, every reference/style doc, and the stage commands straight from `video-edit/`; if a doc changes, agents see it without a rebuild.
+The stack is served *inside* MCP — not duplicated in code. `server/video-agent.mjs` reads the manifest and returns `SKILL.md`, every reference/style doc, and the stage commands straight from `agent-runtime/video-edit/`; if a doc changes, agents see it without a rebuild.
 
 ## One-click MCP connect (`server/mcp-install.mjs`)
 

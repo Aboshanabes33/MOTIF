@@ -90,7 +90,7 @@ npm run dist:win       # بناء حزم Windows
 - `server/` — خادم التطبيق المحلي وواجهات API وتفاصيل الإصدارات.
 - `mcp/` — خادم MCP والأدوات والموارد التي يراها الوكيل.
 - `electron/` — غلاف تطبيق سطح المكتب.
-- `video-edit/` — تعليمات وموارد Video Agent.
+- `agent-runtime/` — قدرات الوكيل الداخلية التي تُشحن مع التطبيق (`agent-runtime/video-edit/` تعليمات وموارد Video Agent، مستوردة من `bassam-pt95/edit-studio`).
 - `release-page/` — صفحة الهبوط والتنزيل المبسطة للمستخدمين.
 - `docs/INSTALL-MAC.md` — ملاحظات تثبيت macOS للمطورين.
 

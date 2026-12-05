@@ -465,7 +465,7 @@ export function VideoAgentView({ lang, onToast }: VideoAgentViewProps) {
                         <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "var(--ink-muted)" }}>
                           <BookOpen size={12} />
                           {translate(lang, "agent.stageDoc")}:
-                          <span style={{ fontFamily: "var(--font-mono)", direction: "ltr" }}>video-edit/{stageRef.doc}</span>
+                          <span style={{ fontFamily: "var(--font-mono)", direction: "ltr" }}>agent-runtime/video-edit/{stageRef.doc}</span>
                         </div>
                       )}
 
