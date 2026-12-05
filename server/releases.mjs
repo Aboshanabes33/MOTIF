@@ -30,7 +30,7 @@ export const CURRENT_RELEASE = {
   releaseUrl: `https://github.com/${GITHUB_REPO}/releases`,
   highlights: [
     "Complete React 19 + TypeScript desktop rebuild faithful to the MOTIF Liquid Glass Design Spec",
-    "Built-in Model Context Protocol (MCP) server with 22 tools, 18 resources & 4 prompts for Claude, Cursor, and Codex — including the video-edit agent stack, installed into your agent with one click",
+    "Built-in Model Context Protocol (MCP) server with 20 tools, resources & 3 prompts for Claude, Cursor, and Codex — including the MOTIF video agent, installed into your agent with one click",
     "AI agents can inspect and edit saved Brands (colors, logo, audience, tone of voice, channels, notes), Projects, Footage, and Voice Notes in real time",
     "Ready-to-download builds for macOS Apple Silicon (arm64), macOS Intel (x64), and Windows 10/11 (x64)",
     "Full Arabic (RTL) and English (LTR) interface, with beginner-friendly setup and MCP connection guidance",

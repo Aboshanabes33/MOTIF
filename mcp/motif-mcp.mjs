@@ -94,17 +94,13 @@ async function handleMessage(msg) {
             },
             serverInfo: MCP_SERVER_INFO,
             instructions: [
-              "You are connected to MOTIF (Brand workspace + the video-edit agent stack).",
+              "You are connected to MOTIF (Brand workspace + the MOTIF video agent).",
               "",
               "Brands & workspace: list_brands, get_brand_guidelines, list_projects, list_voice_notes, search_workspace.",
               "",
-              "The video stack: MOTIF's local video agent runs on exactly one stack, published here. Read it before editing any clip —",
-              "  • prompt video_agent → the stack brief (pipeline, clip state, brand, red lines)",
-              "  • resource motif://video/stack → modes (quick/light/full), 17 stages with commands + validators, frames, styles, red lines",
-              "  • resource motif://video/skill → the full SKILL.md instruction set the agent executes",
-              "  • resource motif://video/projects → clip folders with their real on-disk artifacts",
-              "  • tools video_edit_status / video_edit_plan / video_edit_stage / video_edit_run → readiness, ordered plan, one stage's commands+doc, and gated execution.",
-              "Never render past a validator exit 3, and never write inside the skill folder.",
+              "Video agent: prompt video_agent gives the brief. Tools: video_agent_status, video_agent_catalog, video_agent_plan, video_agent_run.",
+              "Resources: motif://video/catalog (workflows and styles), motif://video/outputs (recent results).",
+              "Results are new files; the source video is never changed. Report failed checks honestly.",
             ].join("\n"),
           });
         }
@@ -133,7 +129,7 @@ async function handleMessage(msg) {
           return;
         }
         try {
-          const data = executeTool(store, toolName, toolArgs, { source: "mcp" });
+          const data = await executeTool(store, toolName, toolArgs, { source: "mcp" });
           const isMutation = /^(create_|update_|delete_|add_)/.test(toolName);
           if (!isMutation) {
             store.recordActivity({

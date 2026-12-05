@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "styles": {
+    "clean": {
+      "label": "Clean",
+      "description": "Small text on a soft dark bar at the bottom. Calm and readable.",
+      "params": {
+        "fontSize": { "default": 5, "min": 2, "max": 12, "unit": "percent of frame height" },
+        "boxOpacity": { "default": 0.55, "min": 0, "max": 1 },
+        "position": { "default": "bottom", "options": ["top", "center", "bottom"] },
+        "margin": { "default": 6, "min": 0, "max": 30, "unit": "percent of frame height" },
+        "fadeSeconds": { "default": 0.4, "min": 0, "max": 3 },
+        "uppercase": { "default": false },
+        "textColorRole": { "default": "text", "options": ["text", "primary", "accent"] },
+        "boxColorRole": { "default": "dark", "options": ["dark", "primary", "accent"] }
+      }
+    },
+    "bold": {
+      "label": "Bold",
+      "description": "Large uppercase text in the brand accent color, centered, no bar.",
+      "params": {
+        "fontSize": { "default": 9, "min": 2, "max": 16, "unit": "percent of frame height" },
+        "boxOpacity": { "default": 0, "min": 0, "max": 1 },
+        "position": { "default": "center", "options": ["top", "center", "bottom"] },
+        "margin": { "default": 8, "min": 0, "max": 30, "unit": "percent of frame height" },
+        "fadeSeconds": { "default": 0.25, "min": 0, "max": 3 },
+        "uppercase": { "default": true },
+        "textColorRole": { "default": "accent", "options": ["text", "primary", "accent"] },
+        "boxColorRole": { "default": "dark", "options": ["dark", "primary", "accent"] }
+      }
+    },
+    "brand-bar": {
+      "label": "Brand bar",
+      "description": "Text on a solid bar in the brand primary color.",
+      "params": {
+        "fontSize": { "default": 5.5, "min": 2, "max": 12, "unit": "percent of frame height" },
+        "boxOpacity": { "default": 0.92, "min": 0, "max": 1 },
+        "position": { "default": "bottom", "options": ["top", "center", "bottom"] },
+        "margin": { "default": 10, "min": 0, "max": 30, "unit": "percent of frame height" },
+        "fadeSeconds": { "default": 0.3, "min": 0, "max": 3 },
+        "uppercase": { "default": false },
+        "textColorRole": { "default": "text", "options": ["text", "primary", "accent"] },
+        "boxColorRole": { "default": "primary", "options": ["dark", "primary", "accent"] }
+      }
+    }
+  }
+}

@@ -9,7 +9,7 @@ Contents:
   2. Spec-compliant SFX ZIP archive (offset-adjusted) bundling:
      - runtime/node.exe (Node.js 24 LTS Windows x64)
      - dist-web/** (compiled React 19 Liquid Glass app + fonts + icons)
-     - server/**, mcp/** (incl. one-click agent installer), agent-runtime/** (the agent stack),
+     - server/**, mcp/** (incl. one-click agent installer), agent-runtime/** (video agent + dependency manager),
        launcher/start-motif.mjs, build/icon.{ico,png}, package.json
 
 Also cross-verifies PE headers, Win32 resources, DLL imports, `unzip -t`,
@@ -173,7 +173,6 @@ def collect_bundle_files(node_exe: Path) -> list[tuple[str, Path]]:
     entries.append(("build/icon.ico", REPO_ROOT / "build" / "icon.ico"))
     entries.append(("build/icon.png", REPO_ROOT / "build" / "icon.png"))
 
-    # agent-runtime/video-edit/ is the agent's stack: SKILL.md + stack.json + references/styles/scripts.
     for folder in ("dist-web", "server", "mcp", "agent-runtime"):
         root = REPO_ROOT / folder
         if not root.exists():
