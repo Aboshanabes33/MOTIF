@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, Globe, Play, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Globe, Upload } from "lucide-react";
 import type { Lang, McpClientTarget, MotionStyle } from "../types";
 import { api } from "../api/client";
 import { captureAppEvent, initializeClientTelemetry } from "../telemetry";
@@ -27,7 +27,7 @@ const TXT = {
   en: {
     step: "Step {n} of {total}", back: "Back", next: "Continue", skip: "Skip", lang: "العربية",
     welcome: "Welcome to MOTIF", welcomeText: "Turn a recording into a finished, branded video with the AI you already use. Everything starts on your computer.",
-    video: "Product video", videoSoon: "Video coming soon", start: "Get started",
+    start: "Get started",
     goalsTitle: "What do you want from MOTIF?", goalsText: "Pick all that apply. You can skip this.",
     goals: { shorts: "Short videos for social", long: "Long videos and interviews", captions: "Captions and clean audio", brand: "A consistent brand look", agent: "Let my AI assistant edit for me" },
     roleTitle: "Who are you?", roleText: "This only helps us shape what we show you.",
@@ -43,7 +43,7 @@ const TXT = {
     sourceTitle: "How did you hear about us?", sourceText: "Optional.",
     sources: { x: "X", instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", friend: "A friend", search: "Search", other: "Somewhere else" },
     readyTitle: "Your Brand is ready", readyText: "This is what your assistant will use.", save: "Save Brand", saving: "Saving…",
-    savedTitle: "Saved on this computer", savedText: "Your Brand stays on this computer. Next you sign in, then choose a plan.", savedTextLocal: "Your Brand stays on this computer.",
+    savedTitle: "Saved on this computer", savedText: "Your Brand stays on this computer. Next you sign in.", savedTextLocal: "Your Brand stays on this computer.",
     assistantTitle: "Connect your assistant", assistantText: "Choose the AI app you already use. MOTIF adds itself to its settings. You can also do this later.",
     connect: "Connect", connecting: "Connecting…", later: "Later", done: "Finish", connected: "Connected", detected: "Detected",
     privacy: "Share anonymous usage and crash reports", off: "OFF", on: "ON", privacyNote: "On by default. You can turn it off here or later in Settings. Includes screen recordings of how the app is used, with all text and inputs hidden. Never sends files, paths, project names, transcripts, keys or your onboarding answers.",
@@ -53,7 +53,7 @@ const TXT = {
   ar: {
     step: "الخطوة {n} من {total}", back: "رجوع", next: "متابعة", skip: "تخطي", lang: "English",
     welcome: "مرحباً بك في MOTIF", welcomeText: "حوّل تسجيلك إلى فيديو جاهز بهويتك، بالذكاء الاصطناعي اللي تستخدمه. كل شي يبدأ على جهازك.",
-    video: "فيديو تعريفي", videoSoon: "الفيديو قريباً", start: "ابدأ",
+    start: "ابدأ",
     goalsTitle: "وش تبغى من MOTIF؟", goalsText: "اختر كل ما ينطبق. تقدر تتخطى.",
     goals: { shorts: "فيديوهات قصيرة للسوشال", long: "فيديوهات طويلة ومقابلات", captions: "ترجمة وصوت نظيف", brand: "هوية بصرية ثابتة", agent: "خلّ مساعدي الذكي يمنتج عني" },
     roleTitle: "من أنت؟", roleText: "يساعدنا فقط نرتب لك اللي نعرضه.",
@@ -69,7 +69,7 @@ const TXT = {
     sourceTitle: "كيف سمعت عنا؟", sourceText: "اختياري.",
     sources: { x: "X", instagram: "إنستقرام", tiktok: "تيك توك", youtube: "يوتيوب", friend: "صديق", search: "بحث", other: "مكان ثاني" },
     readyTitle: "هويتك جاهزة", readyText: "هذا اللي بيستخدمه مساعدك.", save: "احفظ الهوية", saving: "جارٍ الحفظ…",
-    savedTitle: "انحفظت على جهازك", savedText: "هويتك تبقى على جهازك. بعدها تسجّل الدخول ثم تختار باقة.", savedTextLocal: "هويتك تبقى على جهازك.",
+    savedTitle: "انحفظت على جهازك", savedText: "هويتك تبقى على جهازك. بعدها تسجّل الدخول.", savedTextLocal: "هويتك تبقى على جهازك.",
     assistantTitle: "اربط مساعدك", assistantText: "اختر تطبيق الذكاء الاصطناعي اللي تستخدمه. يضيف MOTIF نفسه لإعداداته. تقدر تسوي هذا بعدين.",
     connect: "ربط", connecting: "جارٍ الربط…", later: "لاحقاً", done: "إنهاء", connected: "متصل", detected: "مكتشف",
     privacy: "مشاركة بيانات استخدام وأعطال مجهولة", off: "متوقفة", on: "مفعّلة", privacyNote: "مفعّلة افتراضياً، وتقدر توقفها من هنا أو لاحقاً من الإعدادات. تشمل تسجيلات شاشة لطريقة استخدام التطبيق مع إخفاء كل النصوص والمدخلات. لا تُرسل ملفات ولا مسارات ولا أسماء مشاريع ولا نصوص ولا مفاتيح ولا إجاباتك هنا.",
@@ -236,7 +236,6 @@ export function OnboardingFlow({ phase, initialStep, initialLang, onPhaseDone, o
   const body: Record<string, ReactNode> = {
     welcome: <>
       <h1>{t.welcome}</h1><p>{t.welcomeText}</p>
-      <div className="ob-video" role="img" aria-label={t.video}><Play size={30} /><small>{t.videoSoon}</small></div>
     </>,
     goals: <><h1>{t.goalsTitle}</h1><p>{t.goalsText}</p><div className="ob-grid">{GOALS.map((g) => chip(t.goals[g], Boolean(answers.goals?.includes(g)), () => update({ goals: answers.goals?.includes(g) ? answers.goals.filter((x) => x !== g) : [...(answers.goals || []), g] })))}</div></>,
     role: <><h1>{t.roleTitle}</h1><p>{t.roleText}</p><div className="ob-grid">{ROLES.map((r) => chip(t.roles[r], answers.role === r, () => update({ role: r })))}</div></>,
