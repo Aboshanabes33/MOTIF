@@ -10,7 +10,7 @@ function savedLang(): Lang {
 
 /**
  * Runs before sign-in (option B). New users first see the welcome and Brand screens on this computer.
- * Then the normal sign-in screen (AuthGate) run, then the final "connect your assistant" screen inside the app.
+ * Then the normal sign-in and plan screens (AuthGate) run, then the final "connect your assistant" screen inside the app.
  * Existing users and Brands skip straight through.
  */
 export function OnboardingGate({ children }: { children: ReactNode }) {
