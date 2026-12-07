@@ -28,4 +28,6 @@ export default defineSchema({
   whopEvents: defineTable({ webhookId: v.string(), type: v.string(), outcome: v.string(), at: v.number() }).index("by_webhook", ["webhookId"]),
   // Webhook ids already turned into owner alerts (dedupes Whop retries).
   notified: defineTable({ key: v.string(), at: v.number() }).index("by_key", ["key"]),
+  // One row per Firecrawl "Fill from website" call. Used only to cap use of the shared free quota.
+  autofillUsage: defineTable({ at: v.number() }).index("by_at", ["at"]),
 });
