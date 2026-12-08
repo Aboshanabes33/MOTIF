@@ -1,3 +1,5 @@
+import { ConvexHttpClient } from "convex/browser";
+import { makeFunctionReference } from "convex/server";
 import type {
   AppInfo,
   Brand,
@@ -14,6 +16,17 @@ import type {
   WorkspacePrefs,
   WorkspaceSnapshot,
 } from "../types";
+
+type RemoteFill = { name: string; tagline: string; colors: string[]; logo: string; logoType: string; needsPng: boolean; notFound: string[]; sourceHost: string };
+const remoteAutofillRef = makeFunctionReference<"action", { url: string }, { ok: true; result: RemoteFill } | { ok: false; reason: string }>("siteAutofill:autofill");
+async function firecrawlAutofill(url: string): Promise<RemoteFill | null> {
+  const convexUrl = import.meta.env.VITE_CONVEX_URL as string | undefined;
+  if (!convexUrl) return null;
+  try {
+    const r = await new ConvexHttpClient(convexUrl).action(remoteAutofillRef, { url });
+    return r.ok ? r.result : null;
+  } catch { return null; }
+}
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
@@ -109,11 +122,13 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ tool, arguments: args }),
     }),
-  autofillBrand: (url: string) =>
-    requestJson<{ name: string; tagline: string; colors: string[]; logo: string; logoType: string; needsPng: boolean; notFound: string[]; sourceHost: string }>("/api/brands/autofill", {
-      method: "POST",
-      body: JSON.stringify({ url }),
-    }),
+  autofillBrand: async (url: string) => {
+    type Fill = { name: string; tagline: string; colors: string[]; logo: string; logoType: string; needsPng: boolean; notFound: string[]; sourceHost: string };
+    // Try Firecrawl through Convex first (the key never leaves Convex). Any miss falls back to the local fetch.
+    const remote = await firecrawlAutofill(url);
+    if (remote) return remote;
+    return requestJson<Fill>("/api/brands/autofill", { method: "POST", body: JSON.stringify({ url }) });
+  },
   installMcpClient: (client: string) =>
     requestJson<McpInstallResult>("/api/mcp/install", {
       method: "POST",
