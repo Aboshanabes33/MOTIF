@@ -2,8 +2,8 @@
 
 التطبيق متاح بصيغتين. اختر النسخة المطابقة لمعالج جهازك:
 
-- **Apple Silicon (M1 وما بعده / arm64):** [MOTIF-0.2.0-mac-arm64.zip](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.2.0/MOTIF-0.2.0-mac-arm64.zip)
-- **Intel (x64):** [MOTIF-0.2.0-mac-x64.zip](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.2.0/MOTIF-0.2.0-mac-x64.zip)
+- **Apple Silicon (M1 وما بعده / arm64):** [MOTIF-0.1.1-mac-arm64.zip](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.1/MOTIF-0.1.1-mac-arm64.zip)
+- **Intel (x64):** [MOTIF-0.1.1-mac-x64.zip](https://github.com/Aboshanabes33/MOTIF/releases/download/v0.1.1/MOTIF-0.1.1-mac-x64.zip)
 
 لمعرفة المعالج: من قائمة  اختر **حول هذا الـ Mac / About This Mac**. ظهور M1 أو M2 أو M3 أو M4 يعني Apple Silicon؛ ظهور Intel يعني x64.
 
