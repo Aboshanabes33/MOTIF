@@ -29,9 +29,6 @@ importers:
       '@sentry/react':
         specifier: ^11.19.0
         version: 11.19.0(react@19.3.1)
-      '@whop/checkout':
-        specifier: ^0.7.0
-        version: 0.7.0(react@19.3.1)
       '@workos-inc/authkit-react':
         specifier: ^0.16.3
         version: 0.16.3(react@19.3.1)
@@ -1390,14 +1387,6 @@ packages:
     engines: {node: ^14.18.0 || >=16.0.0}
     peerDependencies:
       vite: ^4.2.0 || ^5.0.0 || ^6.0.0 || ^7.0.0
-
-  '@whop/checkout@0.7.0':
-    resolution: {integrity: sha512-Q7Sr1SuiTPsbUbeTLtYIOO045td9/0Z+JQWyFUC0+yjlQY51CiOudmKOcN5Fq2AzOdXOajsVITsdQFHoL43Pkg==}
-    peerDependencies:
-      react: ^18.0.0 || ^19.0.0
-    peerDependenciesMeta:
-      react:
-        optional: true
 
   '@workos-inc/authkit-js@0.20.5':
     resolution: {integrity: sha512-5e3C0xTMMlnDlaVAIOCk/G91W83lpb9ChPolCxTOQCkCuwn3w5qfuJze+5UNOIX1RRZv6rnzyb2FRfPdSThDkw==}
@@ -3832,10 +3821,6 @@ snapshots:
       vite: 6.4.6(@types/node@22.20.7)(jiti@2.7.0)
     transitivePeerDependencies:
       - supports-color
-
-  '@whop/checkout@0.7.0(react@19.3.1)':
-    optionalDependencies:
-      react: 19.3.1
 
   '@workos-inc/authkit-js@0.20.5': {}
 
