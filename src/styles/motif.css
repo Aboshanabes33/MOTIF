@@ -1784,7 +1784,6 @@ code,
 .ob-choice{display:flex;align-items:center;gap:10px;min-height:52px;padding:10px 13px;border:1px solid var(--card-border);border-radius:12px;background:#ffffff06;color:var(--ink);text-align:start;font-size:13px;transition:border-color .2s,background .2s,transform .2s}
 .ob-choice:hover{transform:translateY(-1px)}.ob-choice span{flex:1}.ob-choice.is-selected{border-color:#ffe600;background:#ffe6000f}.ob-choice svg{color:#ffe600}
 .ob-logo{background:#fff;border-radius:7px;padding:4px;box-sizing:content-box;flex:none}
-.ob-video{display:grid;place-items:center;gap:6px;aspect-ratio:16/9;border:1px dashed var(--card-border);border-radius:16px;background:linear-gradient(130deg,#1c1c1f,#0e0e10);color:var(--ink-muted)}
 .ob-input{width:100%}.ob-field{display:flex;flex-direction:column;gap:6px}.ob-field>span:first-child,.ob-field>span.ob-lbl{font-size:12px;color:var(--ink-secondary)}.ob-field small{color:var(--ink-muted);font-size:10.5px}
 .ob-row{display:flex;gap:8px;align-items:center}.ob-thumb{width:40px;height:40px;object-fit:contain;border-radius:8px;background:#fff}
 .ob-brand{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,.8fr);gap:18px;align-items:start}.ob-form{display:flex;flex-direction:column;gap:12px}
